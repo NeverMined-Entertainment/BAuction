@@ -1,8 +1,8 @@
 package org.by1337.bauction.db.kernel;
 
-import me.wyne.connection.api.ConnectionProvider;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.by1337.bauction.Main;
 import org.by1337.bauction.api.util.UniqueName;
@@ -25,21 +25,10 @@ import org.by1337.blib.util.NameKey;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
-/**
- * SQL storage backend backed 100% by the shared ConnectionSource HikariCP pool.
- * Never opens DriverManager connections and never closes the shared ConnectionPool;
- * every borrow is closed via try-with-resources and every write commits explicitly
- * because ConnectionSource disables auto-commit by default.
- */
 public class MysqlDb extends FileDataBase implements PacketListener {
 
     @FunctionalInterface
@@ -47,15 +36,11 @@ public class MysqlDb extends FileDataBase implements PacketListener {
         void run(Connection conn) throws SQLException;
     }
 
-    @FunctionalInterface
-    private interface SqlQuery<T> {
-        T run(Connection conn) throws SQLException;
-    }
-
-    private final ConnectionProvider connectionProvider;
-    private final ExecutorService writeExecutor;
+    private final Connection connection;
     private final PacketConnection packetConnection;
     private final UUID server = UUID.randomUUID();
+    private final ConcurrentLinkedQueue<SqlWork> sqlQueue = new ConcurrentLinkedQueue<>();
+    private final BukkitTask sqlExecuteTask;
     @Nullable
     private final BukkitTask logClearTask;
     private final BukkitTask updateTask;
@@ -63,53 +48,21 @@ public class MysqlDb extends FileDataBase implements PacketListener {
     private volatile long lastLogCheck;
     private final MoneyGiver moneyGiver;
 
-    public MysqlDb(
-            Map<NameKey, Category> categoryMap,
-            Map<NameKey, Sorting> sortingMap,
-            DbCfg dbCfg,
-            @NotNull ConnectionProvider connectionProvider
-    ) throws SQLException {
+    public MysqlDb(Map<NameKey, Category> categoryMap, Map<NameKey, Sorting> sortingMap, DbCfg dbCfg) throws SQLException {
         super(categoryMap, sortingMap);
-        this.connectionProvider = Objects.requireNonNull(connectionProvider, "ConnectionProvider is null");
-        if (!this.connectionProvider.isActive()) {
-            throw new SQLException("ConnectionSource pool is not active!");
-        }
-        this.isHead = dbCfg.isHead();
-        this.writeExecutor = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "bauction-cs-writer");
-            t.setDaemon(true);
-            return t;
-        });
-        this.packetConnection = new PacketConnection(this);
-        this.moneyGiver = new MoneyGiver(this);
+        isHead = dbCfg.isHead();
+        packetConnection = new PacketConnection(this);
+        moneyGiver = new MoneyGiver(this);
+        connection = DriverManager.getConnection(
+                "jdbc:mysql://" + dbCfg.getHost() + ":" + dbCfg.getPort() + "/" + dbCfg.getDbName() + "?useUnicode=true&characterEncoding=utf8&autoReconnect=true",
+                dbCfg.getUser(), dbCfg.getPassword()
+        );
 
-        createTables();
-
-        if (isHead) {
-            logClearTask = Bukkit.getScheduler().runTaskTimerAsynchronously(
-                    Main.getInstance(),
-                    () -> enqueueWrite(conn -> {
-                        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM logs WHERE time < ?")) {
-                            ps.setLong(1, System.currentTimeMillis() - 3600000L / 2);
-                            ps.executeUpdate();
-                        }
-                    }),
-                    500, 3600000L / 2
-            );
-        } else {
-            logClearTask = null;
-        }
-        updateTask = Bukkit.getScheduler().runTaskTimerAsynchronously(Main.getInstance(), () -> update(), 40, 40);
-    }
-
-    private void createTables() throws SQLException {
         String[] createTableStatements = {
+                //<editor-fold desc="create tables sqls" defaultstate="collapsed">
                 """
-CREATE TABLE IF NOT EXISTS give_money (
-  server VARBINARY(36) NOT NULL,
-  uuid VARCHAR(36) NOT NULL,
-  count DOUBLE NOT NULL
-)""",
+CREATE TABLE IF NOT EXISTS give_money (server VARBINARY(36) NOT NULL, uuid VARCHAR(36) NOT NULL, count DOUBLE NOT NULL)
+""",
                 """
 CREATE TABLE IF NOT EXISTS unsold_items (
   uuid VARBINARY(36) NOT NULL PRIMARY KEY,
@@ -118,7 +71,8 @@ CREATE TABLE IF NOT EXISTS unsold_items (
   delete_via BIGINT NOT NULL,
   expired BIGINT NOT NULL,
   compressed BOOLEAN NOT NULL
-)""",
+)
+""",
                 """
 CREATE TABLE IF NOT EXISTS sell_items (
   uuid VARBINARY(36) NOT NULL PRIMARY KEY,
@@ -136,14 +90,16 @@ CREATE TABLE IF NOT EXISTS sell_items (
   sell_for TEXT NOT NULL,
   server VARBINARY(36) NOT NULL,
   compressed BOOLEAN NOT NULL
-)""",
+)
+""",
                 """
 CREATE TABLE IF NOT EXISTS users (
   uuid VARBINARY(36) NOT NULL PRIMARY KEY,
   name VARCHAR(50) NOT NULL,
   deal_count INT NOT NULL,
   deal_sum DOUBLE NOT NULL
-)""",
+)
+""",
                 """
 CREATE TABLE IF NOT EXISTS logs (
   time BIGINT NOT NULL,
@@ -152,7 +108,8 @@ CREATE TABLE IF NOT EXISTS logs (
   server VARCHAR(36) NOT NULL,
   uuid VARCHAR(36),
   INDEX idx_time (time)
-)""",
+)
+""",
                 """
 CREATE TABLE IF NOT EXISTS bid_items (
   uuid VARBINARY(36) NOT NULL PRIMARY KEY,
@@ -169,7 +126,8 @@ CREATE TABLE IF NOT EXISTS bid_items (
   create_time BIGINT NOT NULL,
   expiry_time BIGINT NOT NULL,
   server VARBINARY(36) NOT NULL
-)""",
+)
+""",
                 """
 CREATE TABLE IF NOT EXISTS bids (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -179,7 +137,8 @@ CREATE TABLE IF NOT EXISTS bids (
   price DOUBLE NOT NULL,
   timestamp BIGINT NOT NULL,
   INDEX idx_bid_item (bid_item_uuid)
-)""",
+)
+""",
                 """
 CREATE TABLE IF NOT EXISTS auction_history (
   id VARCHAR(36) NOT NULL PRIMARY KEY,
@@ -194,7 +153,8 @@ CREATE TABLE IF NOT EXISTS auction_history (
   timestamp BIGINT NOT NULL,
   displayed BOOLEAN NOT NULL,
   INDEX idx_hist_seller (seller_uuid)
-)""",
+)
+""",
                 """
 CREATE TABLE IF NOT EXISTS auction_prefs (
   uuid VARCHAR(36) NOT NULL PRIMARY KEY,
@@ -203,93 +163,50 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
   category_key VARCHAR(64) NOT NULL,
   market_sorting_key VARCHAR(64) NOT NULL,
   bids_sorting_key VARCHAR(64) NOT NULL
-)"""
+)
+"""
+                //</editor-fold>
         };
-
-        executeTransactionSync(conn -> {
-            for (String sql : createTableStatements) {
-                try (PreparedStatement ps = conn.prepareStatement(sql.replace("\n", " "))) {
-                    ps.execute();
-                }
+        for (String sql : createTableStatements) {
+            try (PreparedStatement statement = connection.prepareStatement(sql.replace("\n", " "))) {
+                statement.execute();
             }
-        });
-    }
+        }
 
-    private <T> T executeRead(@NotNull SqlQuery<T> query) throws SQLException {
-        if (!connectionProvider.isActive()) {
-            throw new SQLException("ConnectionSource pool is not active");
-        }
-        try (Connection conn = connectionProvider.getConnectionPool().getConnection()) {
-            return query.run(conn);
-        }
-    }
-
-    private void executeTransactionSync(@NotNull SqlWork work) throws SQLException {
-        if (!connectionProvider.isActive()) {
-            throw new SQLException("ConnectionSource pool is not active");
-        }
-        try (Connection conn = connectionProvider.getConnectionPool().getConnection()) {
-            try {
-                work.run(conn);
-                if (!conn.getAutoCommit()) {
-                    conn.commit();
-                }
-            } catch (Throwable t) {
-                if (!conn.getAutoCommit()) {
-                    try {
-                        conn.rollback();
-                    } catch (SQLException suppressed) {
-                        t.addSuppressed(suppressed);
+        sqlExecuteTask = //<editor-fold desc="sql execute task" defaultstate="collapsed">
+                new BukkitRunnable() {
+                    @Override
+                    public void run() {
+                        SqlWork work = null;
+                        for (int index = 0; index < 200; index++) {
+                            work = sqlQueue.poll();
+                            if (work == null) {
+                                break;
+                            }
+                            try {
+                                work.run(connection);
+                            } catch (SQLException exception) {
+                                Main.getMessage().error("Failed executing mysql write", exception);
+                            }
+                        }
+                        if (work != null) {
+                            Main.getMessage().warning("the number of sql requests is more than 200!");
+                        }
                     }
-                }
-                if (t instanceof SQLException sqlEx) {
-                    throw sqlEx;
-                }
-                throw new SQLException("Transaction failed", t);
-            }
-        }
-    }
 
-    private void enqueueWrite(@NotNull SqlWork work) {
-        if (writeExecutor.isShutdown()) {
-            try {
-                executeTransactionSync(work);
-            } catch (SQLException e) {
-                Main.getMessage().error("Failed executing fallback SQL write", e);
-            }
-            return;
-        }
-        writeExecutor.execute(() -> {
-            try {
-                executeTransactionSync(work);
-            } catch (SQLException e) {
-                Main.getMessage().error("Failed executing ConnectionSource SQL write", e);
-            }
-        });
-    }
+                }.runTaskTimerAsynchronously(Main.getInstance(), 10, 1);
+        //</editor-fold>
 
-    public void enqueueGiveMoney(@NotNull String toServer, @NotNull UUID playerUuid, double count) {
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement(
-                    "INSERT INTO give_money (server, uuid, count) VALUES (?, ?, ?)")) {
-                ps.setString(1, toServer);
-                ps.setString(2, playerUuid.toString());
-                ps.setDouble(3, count);
-                ps.executeUpdate();
-            }
-        });
-    }
-
-    private void writeLog(Connection conn, Action action) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO logs (time, type, owner, server, uuid) VALUES (?, ?, ?, ?, ?)")) {
-            ps.setLong(1, System.currentTimeMillis());
-            ps.setString(2, action.getType().name());
-            ps.setString(3, action.getOwner() == null ? "null" : action.getOwner().toString());
-            ps.setString(4, server.toString());
-            ps.setString(5, action.getItem() == null ? "null" : action.getItem().getKey());
-            ps.executeUpdate();
+        if (isHead) {
+            logClearTask = Bukkit.getScheduler().runTaskTimerAsynchronously(
+                    Main.getInstance(),
+                    () -> execute("DELETE FROM logs WHERE time < " + (System.currentTimeMillis() - 3600000L / 2)),
+                    500, 3600000L / 2
+            );
+        } else {
+            logClearTask = null;
         }
+        updateTask = Bukkit.getScheduler().runTaskTimerAsynchronously(Main.getInstance(), () -> update(), 40, 40);
     }
 
     @Override
@@ -318,8 +235,8 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
                     }
                     if (unsoldItemRemCheckerTask == null || unsoldItemRemCheckerTask.isCancelled()) return;
                     unsoldItemRemCheckerTask = Bukkit.getScheduler().runTaskLaterAsynchronously(Main.getInstance(), unsoldItemRemChecker, Math.max(1L, sleep / 50));
-                } catch (Exception e) {
-                    Main.getMessage().error(e);
+                } catch (Exception exception) {
+                    Main.getMessage().error(exception);
                 }
             };
             unsoldItemRemCheckerTask = Bukkit.getScheduler().runTaskLaterAsynchronously(Main.getInstance(), unsoldItemRemChecker, 20L);
@@ -349,77 +266,41 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
     @Override
     public void addSellItem(@NotNull SellItem sellItem) {
         super.addSellItem(sellItem);
-        Action action = new Action(ActionType.ADD_SELL_ITEM, sellItem.getSellerUuid(), sellItem.getUniqueName(), server);
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement(
-                    "INSERT INTO sell_items (uuid, seller_uuid, item, seller_name, price, sale_by_the_piece, tags, time_listed_for_sale, removal_date, material, amount, price_for_one, sell_for, server, compressed) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-                ps.setString(1, sellItem.getUniqueName().getKey());
-                ps.setString(2, sellItem.getSellerUuid().toString());
-                ps.setString(3, sellItem.getItem());
-                ps.setString(4, sellItem.getSellerName());
-                ps.setDouble(5, sellItem.getPrice());
-                ps.setBoolean(6, sellItem.isSaleByThePiece());
-                ps.setString(7, String.join(",", sellItem.getTags()));
-                ps.setLong(8, sellItem.getTimeListedForSale());
-                ps.setLong(9, sellItem.getRemovalDate());
-                ps.setString(10, sellItem.getMaterial().name());
-                ps.setInt(11, sellItem.getAmount());
-                ps.setDouble(12, sellItem.getPriceForOne());
-                ps.setString(13, String.join(",", sellItem.sellFor));
-                ps.setString(14, sellItem.getServer());
-                ps.setBoolean(15, sellItem.isCompressed());
-                ps.executeUpdate();
-            }
-            writeLog(conn, action);
-        });
+        execute(sellItem.toSql("sell_items"));
+        log(new Action(ActionType.ADD_SELL_ITEM, sellItem.getSellerUuid(), sellItem.getUniqueName(), server));
         packetConnection.saveSend(new PacketAddSellItem(sellItem));
     }
 
     @Override
     protected void replaceUser(User user) {
         super.replaceUser(user);
-        enqueueUpsertUser(user);
+        execute(user.toSqlUpdate("users"));
+        log(new Action(ActionType.UPDATE_USER, user.getUuid(), null, server));
         packetConnection.saveSend(new PacketUpdateUser(user));
     }
 
     @Override
     protected User addUser(User user) {
         super.addUser(user);
-        enqueueUpsertUser(user);
+        execute(user.toSql("users"));
+        log(new Action(ActionType.UPDATE_USER, user.getUuid(), null, server));
         packetConnection.saveSend(new PacketUpdateUser(user));
         return user;
-    }
-
-    private void enqueueUpsertUser(@NotNull User user) {
-        UUID uuid = user.getUuid();
-        String name = user.getNickName();
-        int dealCount = user.getDealCount();
-        double dealSum = user.getDealSum();
-        Action action = new Action(ActionType.UPDATE_USER, uuid, null, server);
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement(
-                    "INSERT INTO users (uuid, name, deal_count, deal_sum) VALUES (?, ?, ?, ?) " +
-                            "ON DUPLICATE KEY UPDATE name = VALUES(name), deal_count = VALUES(deal_count), deal_sum = VALUES(deal_sum)")) {
-                ps.setString(1, uuid.toString());
-                ps.setString(2, name);
-                ps.setInt(3, dealCount);
-                ps.setDouble(4, dealSum);
-                ps.executeUpdate();
-            }
-            writeLog(conn, action);
-        });
     }
 
     private void updateUsers(UUID user, UUID user1) {
         User buyer = getUser(user);
         User owner = getUser(user1);
+
         if (buyer != null) {
-            enqueueUpsertUser(buyer);
+            execute(buyer.toSqlUpdate("users"));
+            log(new Action(ActionType.UPDATE_USER, buyer.getUuid(), null, server));
             packetConnection.saveSend(new PacketUpdateUser(buyer));
         }
+
         if (owner != null) {
-            enqueueUpsertUser(owner);
+            execute(owner.toSqlUpdate("users"));
+            log(new Action(ActionType.UPDATE_USER, owner.getUuid(), null, server));
             packetConnection.saveSend(new PacketUpdateUser(owner));
         }
     }
@@ -443,14 +324,8 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
     @Override
     public UnsoldItem removeUnsoldItem(UniqueName name) {
         UnsoldItem unsoldItem = super.removeUnsoldItem(name);
-        Action action = new Action(ActionType.REMOVE_UNSOLD_ITEM, unsoldItem.getSellerUuid(), name, server);
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM unsold_items WHERE uuid = ?")) {
-                ps.setString(1, name.getKey());
-                ps.executeUpdate();
-            }
-            writeLog(conn, action);
-        });
+        execute("DELETE FROM unsold_items WHERE uuid = '%s';", name.getKey());
+        log(new Action(ActionType.REMOVE_UNSOLD_ITEM, unsoldItem.getSellerUuid(), name, server));
         packetConnection.saveSend(new PacketRemoveUnsoldItem(name));
         return unsoldItem;
     }
@@ -458,34 +333,16 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
     @Override
     public void addUnsoldItem(UnsoldItem unsoldItem) {
         super.addUnsoldItem(unsoldItem);
-        Action action = new Action(ActionType.ADD_UNSOLD_ITEM, unsoldItem.getSellerUuid(), unsoldItem.uniqueName, server);
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement(
-                    "INSERT INTO unsold_items (uuid, seller_uuid, item, delete_via, expired, compressed) VALUES (?, ?, ?, ?, ?, ?)")) {
-                ps.setString(1, unsoldItem.getUniqueName().getKey());
-                ps.setString(2, unsoldItem.getSellerUuid().toString());
-                ps.setString(3, unsoldItem.getItem());
-                ps.setLong(4, unsoldItem.getDeleteVia());
-                ps.setLong(5, unsoldItem.getExpired());
-                ps.setBoolean(6, unsoldItem.compressed);
-                ps.executeUpdate();
-            }
-            writeLog(conn, action);
-        });
+        execute(unsoldItem.toSql("unsold_items"));
+        log(new Action(ActionType.ADD_UNSOLD_ITEM, unsoldItem.getSellerUuid(), unsoldItem.uniqueName, server));
         packetConnection.saveSend(new PacketAddUnsoldItem(unsoldItem));
     }
 
     @Override
     public SellItem removeSellItem(UniqueName name) {
         SellItem item = super.removeSellItem(name);
-        Action action = new Action(ActionType.REMOVE_SELL_ITEM, item.getSellerUuid(), item.getUniqueName(), server);
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM sell_items WHERE uuid = ?")) {
-                ps.setString(1, name.getKey());
-                ps.executeUpdate();
-            }
-            writeLog(conn, action);
-        });
+        execute("DELETE FROM sell_items WHERE uuid = '%s';", name.getKey());
+        log(new Action(ActionType.REMOVE_SELL_ITEM, item.getSellerUuid(), item.getUniqueName(), server));
         packetConnection.saveSend(new PacketRemoveSellItem(name));
         return item;
     }
@@ -493,25 +350,25 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
     @Override
     public void addBidItem(@NotNull BidItem bidItem) {
         super.addBidItem(bidItem);
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement(
+        enqueueWork(conn -> {
+            try (PreparedStatement statement = conn.prepareStatement(
                     "INSERT INTO bid_items (uuid, seller_uuid, seller_name, item, compressed, tags, material, amount, start_price, current_price, step, create_time, expiry_time, server) " +
                             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-                ps.setString(1, bidItem.getUniqueName().getKey());
-                ps.setString(2, bidItem.getSellerUuid().toString());
-                ps.setString(3, bidItem.getSellerName());
-                ps.setString(4, bidItem.getItem());
-                ps.setBoolean(5, bidItem.isCompressed());
-                ps.setString(6, String.join(",", bidItem.getTags()));
-                ps.setString(7, bidItem.getMaterial().name());
-                ps.setInt(8, bidItem.getAmount());
-                ps.setDouble(9, bidItem.getStartPrice());
-                ps.setDouble(10, bidItem.getCurrentPrice());
-                ps.setDouble(11, bidItem.getStep());
-                ps.setLong(12, bidItem.getCreateTime());
-                ps.setLong(13, bidItem.getExpiryTime());
-                ps.setString(14, bidItem.getServer());
-                ps.executeUpdate();
+                statement.setString(1, bidItem.getUniqueName().getKey());
+                statement.setString(2, bidItem.getSellerUuid().toString());
+                statement.setString(3, bidItem.getSellerName());
+                statement.setString(4, bidItem.getItem());
+                statement.setBoolean(5, bidItem.isCompressed());
+                statement.setString(6, String.join(",", bidItem.getTags()));
+                statement.setString(7, bidItem.getMaterial().name());
+                statement.setInt(8, bidItem.getAmount());
+                statement.setDouble(9, bidItem.getStartPrice());
+                statement.setDouble(10, bidItem.getCurrentPrice());
+                statement.setDouble(11, bidItem.getStep());
+                statement.setLong(12, bidItem.getCreateTime());
+                statement.setLong(13, bidItem.getExpiryTime());
+                statement.setString(14, bidItem.getServer());
+                statement.executeUpdate();
             }
         });
     }
@@ -521,14 +378,14 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
         BidItem removed = super.removeBidItem(name);
         if (removed != null) {
             String key = name.getKey();
-            enqueueWrite(conn -> {
-                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM bid_items WHERE uuid = ?")) {
-                    ps.setString(1, key);
-                    ps.executeUpdate();
+            enqueueWork(conn -> {
+                try (PreparedStatement statement = conn.prepareStatement("DELETE FROM bid_items WHERE uuid = ?")) {
+                    statement.setString(1, key);
+                    statement.executeUpdate();
                 }
-                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM bids WHERE bid_item_uuid = ?")) {
-                    ps.setString(1, key);
-                    ps.executeUpdate();
+                try (PreparedStatement statement = conn.prepareStatement("DELETE FROM bids WHERE bid_item_uuid = ?")) {
+                    statement.setString(1, key);
+                    statement.executeUpdate();
                 }
             });
         }
@@ -538,15 +395,15 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
     @Override
     public void updateBidItem(@NotNull BidItem bidItem, long oldExpiryTime) {
         super.updateBidItem(bidItem, oldExpiryTime);
-        double curPrice = bidItem.getCurrentPrice();
-        long exp = bidItem.getExpiryTime();
+        double currentPrice = bidItem.getCurrentPrice();
+        long expiryTime = bidItem.getExpiryTime();
         String key = bidItem.getUniqueName().getKey();
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement("UPDATE bid_items SET current_price = ?, expiry_time = ? WHERE uuid = ?")) {
-                ps.setDouble(1, curPrice);
-                ps.setLong(2, exp);
-                ps.setString(3, key);
-                ps.executeUpdate();
+        enqueueWork(conn -> {
+            try (PreparedStatement statement = conn.prepareStatement("UPDATE bid_items SET current_price = ?, expiry_time = ? WHERE uuid = ?")) {
+                statement.setDouble(1, currentPrice);
+                statement.setLong(2, expiryTime);
+                statement.setString(3, key);
+                statement.executeUpdate();
             }
         });
     }
@@ -554,15 +411,15 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
     @Override
     public void addBid(@NotNull Bid bid) {
         super.addBid(bid);
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement(
+        enqueueWork(conn -> {
+            try (PreparedStatement statement = conn.prepareStatement(
                     "INSERT INTO bids (bid_item_uuid, bidder_uuid, bidder_name, price, timestamp) VALUES (?, ?, ?, ?, ?)")) {
-                ps.setString(1, bid.getBidItemKey());
-                ps.setString(2, bid.getBidderUuid().toString());
-                ps.setString(3, bid.getBidderName());
-                ps.setDouble(4, bid.getPrice());
-                ps.setLong(5, bid.getTimestamp());
-                ps.executeUpdate();
+                statement.setString(1, bid.getBidItemKey());
+                statement.setString(2, bid.getBidderUuid().toString());
+                statement.setString(3, bid.getBidderName());
+                statement.setDouble(4, bid.getPrice());
+                statement.setLong(5, bid.getTimestamp());
+                statement.executeUpdate();
             }
         });
     }
@@ -570,22 +427,22 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
     @Override
     public void addHistoryItem(@NotNull HistoryItem item) {
         super.addHistoryItem(item);
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement(
+        enqueueWork(conn -> {
+            try (PreparedStatement statement = conn.prepareStatement(
                     "INSERT INTO auction_history (id, seller_uuid, seller_name, buyer_uuid, buyer_name, item, compressed, amount, total_price, timestamp, displayed) " +
                             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-                ps.setString(1, item.getId());
-                ps.setString(2, item.getSellerUuid().toString());
-                ps.setString(3, item.getSellerName());
-                ps.setString(4, item.getBuyerUuid().toString());
-                ps.setString(5, item.getBuyerName());
-                ps.setString(6, item.getItem());
-                ps.setBoolean(7, item.isCompressed());
-                ps.setInt(8, item.getAmount());
-                ps.setDouble(9, item.getTotalPrice());
-                ps.setLong(10, item.getTimestamp());
-                ps.setBoolean(11, item.isDisplayed());
-                ps.executeUpdate();
+                statement.setString(1, item.getId());
+                statement.setString(2, item.getSellerUuid().toString());
+                statement.setString(3, item.getSellerName());
+                statement.setString(4, item.getBuyerUuid().toString());
+                statement.setString(5, item.getBuyerName());
+                statement.setString(6, item.getItem());
+                statement.setBoolean(7, item.isCompressed());
+                statement.setInt(8, item.getAmount());
+                statement.setDouble(9, item.getTotalPrice());
+                statement.setLong(10, item.getTimestamp());
+                statement.setBoolean(11, item.isDisplayed());
+                statement.executeUpdate();
             }
         });
     }
@@ -593,10 +450,10 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
     @Override
     public void markHistoryDisplayed(@NotNull String historyId) {
         super.markHistoryDisplayed(historyId);
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement("UPDATE auction_history SET displayed = TRUE WHERE id = ?")) {
-                ps.setString(1, historyId);
-                ps.executeUpdate();
+        enqueueWork(conn -> {
+            try (PreparedStatement statement = conn.prepareStatement("UPDATE auction_history SET displayed = TRUE WHERE id = ?")) {
+                statement.setString(1, historyId);
+                statement.executeUpdate();
             }
         });
     }
@@ -607,74 +464,66 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
         String uuidStr = prefs.getUuid().toString();
         boolean sound = prefs.isSoundEnabled();
         String mode = prefs.getMode() == null ? PlayerPrefs.MODE_MARKET : prefs.getMode();
-        String cat = prefs.getCategoryKey() == null ? "any" : prefs.getCategoryKey();
-        String mSort = prefs.getMarketSortingKey() == null ? "" : prefs.getMarketSortingKey();
-        String bSort = prefs.getBidsSortingKey() == null ? "" : prefs.getBidsSortingKey();
-        enqueueWrite(conn -> {
-            try (PreparedStatement ps = conn.prepareStatement(
+        String category = prefs.getCategoryKey() == null ? "any" : prefs.getCategoryKey();
+        String marketSort = prefs.getMarketSortingKey() == null ? "" : prefs.getMarketSortingKey();
+        String bidsSort = prefs.getBidsSortingKey() == null ? "" : prefs.getBidsSortingKey();
+        enqueueWork(conn -> {
+            try (PreparedStatement statement = conn.prepareStatement(
                     "INSERT INTO auction_prefs (uuid, sound_enabled, mode, category_key, market_sorting_key, bids_sorting_key) " +
                             "VALUES (?, ?, ?, ?, ?, ?) " +
                             "ON DUPLICATE KEY UPDATE sound_enabled = VALUES(sound_enabled), mode = VALUES(mode), " +
                             "category_key = VALUES(category_key), market_sorting_key = VALUES(market_sorting_key), bids_sorting_key = VALUES(bids_sorting_key)")) {
-                ps.setString(1, uuidStr);
-                ps.setBoolean(2, sound);
-                ps.setString(3, mode);
-                ps.setString(4, cat);
-                ps.setString(5, mSort);
-                ps.setString(6, bSort);
-                ps.executeUpdate();
+                statement.setString(1, uuidStr);
+                statement.setBoolean(2, sound);
+                statement.setString(3, mode);
+                statement.setString(4, category);
+                statement.setString(5, marketSort);
+                statement.setString(6, bidsSort);
+                statement.executeUpdate();
             }
         });
     }
 
+    private void enqueueWork(@NotNull SqlWork work) {
+        sqlQueue.offer(work);
+    }
+
+    protected void execute(String sql) {
+        sqlQueue.offer(conn -> {
+            try (PreparedStatement statement = conn.prepareStatement(sql)) {
+                statement.execute();
+            }
+        });
+    }
+
+    protected void execute(String sql, Object... objects) {
+        execute(String.format(sql, objects));
+    }
+
+    public void addSqlToQueue(String sql) {
+        execute(sql);
+    }
+
+    public void addSqlToQueue(String sql, Object... objects) {
+        execute(sql, objects);
+    }
+
+    protected void log(Action action) {
+        execute(action.toSql("logs"));
+    }
+
     @Override
     public void load() {
-        List<SellItem> items = new ArrayList<>();
-        List<User> users = new ArrayList<>();
-        List<UnsoldItem> unsoldItems = new ArrayList<>();
-        List<BidItem> bidItems = new ArrayList<>();
-        List<Bid> bids = new ArrayList<>();
-        List<HistoryItem> history = new ArrayList<>();
-        List<PlayerPrefs> prefs = new ArrayList<>();
-
-        try {
-            executeRead(conn -> {
-                try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM sell_items");
-                     ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) items.add(SellItem.fromResultSet(rs));
-                }
-                try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM users");
-                     ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) users.add(User.fromResultSet(rs));
-                }
-                try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM unsold_items");
-                     ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) unsoldItems.add(UnsoldItem.fromResultSet(rs));
-                }
-                try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM bid_items");
-                     ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) bidItems.add(BidItem.fromResultSet(rs));
-                }
-                try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM bids ORDER BY timestamp ASC");
-                     ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) bids.add(Bid.fromResultSet(rs));
-                }
-                try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM auction_history ORDER BY timestamp DESC LIMIT 5000");
-                     ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) history.add(HistoryItem.fromResultSet(rs));
-                }
-                try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM auction_prefs");
-                     ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) prefs.add(PlayerPrefs.fromResultSet(rs));
-                }
-                return null;
-            });
-        } catch (SQLException e) {
-            Main.getMessage().error("Failed loading BAuction data via ConnectionSource", e);
-        }
-
         writeLock(() -> {
+            List<SellItem> items = parseSellItems();
+            List<User> users = parseUsers();
+            List<UnsoldItem> unsoldItems = parseUnsoldItems();
+            List<BidItem> bidItems = parseBidItems();
+            List<Bid> bids = parseBids();
+            List<HistoryItem> history = parseHistoryItems();
+            List<PlayerPrefs> prefs = parsePlayerPrefs();
             lastLogCheck = System.currentTimeMillis();
+
             if (!items.isEmpty() || !users.isEmpty() || !unsoldItems.isEmpty()) {
                 load(items, users, unsoldItems);
             }
@@ -684,121 +533,203 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
         });
     }
 
+    private List<SellItem> parseSellItems() {
+        List<SellItem> sellItems = new ArrayList<>();
+
+        String query = "SELECT * FROM sell_items";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query);
+             ResultSet resultSet = preparedStatement.executeQuery()) {
+            while (resultSet.next()) {
+                sellItems.add(SellItem.fromResultSet(resultSet));
+            }
+        } catch (SQLException exception) {
+            Main.getMessage().error(exception);
+        }
+        return sellItems;
+    }
+
+    private List<User> parseUsers() {
+        List<User> userList = new ArrayList<>();
+        String query = "SELECT * FROM users";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query);
+             ResultSet resultSet = preparedStatement.executeQuery()) {
+
+            while (resultSet.next()) {
+                userList.add(User.fromResultSet(resultSet));
+            }
+        } catch (SQLException exception) {
+            Main.getMessage().error(exception);
+        }
+        return userList;
+    }
+
+    private List<UnsoldItem> parseUnsoldItems() {
+        List<UnsoldItem> unsoldList = new ArrayList<>();
+        String query = "SELECT * FROM unsold_items";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query);
+             ResultSet resultSet = preparedStatement.executeQuery()) {
+
+            while (resultSet.next()) {
+                unsoldList.add(UnsoldItem.fromResultSet(resultSet));
+            }
+        } catch (SQLException exception) {
+            Main.getMessage().error(exception);
+        }
+        return unsoldList;
+    }
+
+    private List<BidItem> parseBidItems() {
+        List<BidItem> bidItems = new ArrayList<>();
+        String query = "SELECT * FROM bid_items";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query);
+             ResultSet resultSet = preparedStatement.executeQuery()) {
+            while (resultSet.next()) {
+                bidItems.add(BidItem.fromResultSet(resultSet));
+            }
+        } catch (SQLException exception) {
+            Main.getMessage().error(exception);
+        }
+        return bidItems;
+    }
+
+    private List<Bid> parseBids() {
+        List<Bid> bids = new ArrayList<>();
+        String query = "SELECT * FROM bids ORDER BY timestamp ASC";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query);
+             ResultSet resultSet = preparedStatement.executeQuery()) {
+            while (resultSet.next()) {
+                bids.add(Bid.fromResultSet(resultSet));
+            }
+        } catch (SQLException exception) {
+            Main.getMessage().error(exception);
+        }
+        return bids;
+    }
+
+    private List<HistoryItem> parseHistoryItems() {
+        List<HistoryItem> history = new ArrayList<>();
+        String query = "SELECT * FROM auction_history ORDER BY timestamp DESC LIMIT 5000";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query);
+             ResultSet resultSet = preparedStatement.executeQuery()) {
+            while (resultSet.next()) {
+                history.add(HistoryItem.fromResultSet(resultSet));
+            }
+        } catch (SQLException exception) {
+            Main.getMessage().error(exception);
+        }
+        return history;
+    }
+
+    private List<PlayerPrefs> parsePlayerPrefs() {
+        List<PlayerPrefs> prefs = new ArrayList<>();
+        String query = "SELECT * FROM auction_prefs";
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query);
+             ResultSet resultSet = preparedStatement.executeQuery()) {
+            while (resultSet.next()) {
+                prefs.add(PlayerPrefs.fromResultSet(resultSet));
+            }
+        } catch (SQLException exception) {
+            Main.getMessage().error(exception);
+        }
+        return prefs;
+    }
+
     private List<Action> parseLogs() {
         List<Action> actions = new ArrayList<>();
-        long since = lastLogCheck;
-        try {
-            executeRead(conn -> {
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "SELECT type, owner, uuid FROM logs WHERE time > ? AND server != ?")) {
-                    ps.setLong(1, since);
-                    ps.setString(2, server.toString());
-                    try (ResultSet rs = ps.executeQuery()) {
-                        while (rs.next()) {
-                            actions.add(Action.fromResultSet(rs));
-                        }
-                    }
-                }
-                return null;
-            });
-        } catch (SQLException e) {
-            Main.getMessage().error("Failed polling logs via ConnectionSource", e);
+        String query = String.format("SELECT type, owner, uuid FROM `logs` WHERE time > %s AND server != '%s'", lastLogCheck, server);
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query);
+             ResultSet resultSet = preparedStatement.executeQuery()) {
+            while (resultSet.next()) {
+                actions.add(Action.fromResultSet(resultSet));
+            }
+        } catch (SQLException exception) {
+            Main.getMessage().error(exception);
         }
         lastLogCheck = System.currentTimeMillis();
         return actions;
     }
 
     private void applyLogs(List<Action> actions) {
-        if (actions.isEmpty()) {
-            return;
-        }
-        try {
-            executeRead(conn -> {
-                for (Action action : actions) {
-                    try {
-                        switch (action.getType()) {
-                            case ADD_SELL_ITEM -> {
-                                if (action.getItem() == null || hasSellItem(action.getItem())) break;
-                                try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM sell_items WHERE uuid = ?")) {
-                                    ps.setString(1, action.getItem().getKey());
-                                    try (ResultSet rs = ps.executeQuery()) {
-                                        if (!rs.next()) break;
-                                        SellItem sellItem = SellItem.fromResultSet(rs);
-                                        writeLock(() -> addSellItem0(sellItem));
-                                    }
-                                }
-                            }
-                            case UPDATE_USER -> {
-                                if (action.getOwner() == null) break;
-                                try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM users WHERE uuid = ?")) {
-                                    ps.setString(1, action.getOwner().toString());
-                                    try (ResultSet rs = ps.executeQuery()) {
-                                        if (!rs.next()) break;
-                                        User user = User.fromResultSet(rs);
-                                        if (hasUser(user.uuid)) {
-                                            writeLock(() -> super.replaceUser(user));
-                                        } else {
-                                            writeLock(() -> super.addUser(user));
-                                        }
-                                        boostCheck(user.uuid);
-                                    }
-                                }
-                            }
-                            case ADD_UNSOLD_ITEM -> {
-                                if (action.getItem() == null || hasUnsoldItem(action.getItem())) break;
-                                try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM unsold_items WHERE uuid = ?")) {
-                                    ps.setString(1, action.getItem().getKey());
-                                    try (ResultSet rs = ps.executeQuery()) {
-                                        if (!rs.next()) break;
-                                        UnsoldItem unsoldItem = UnsoldItem.fromResultSet(rs);
-                                        writeLock(() -> addUnsoldItem0(unsoldItem));
-                                    }
-                                }
-                            }
-                            case REMOVE_SELL_ITEM -> {
-                                if (action.getItem() == null || !hasSellItem(action.getItem())) break;
-                                super.removeSellItem(action.getItem());
-                                ActiveMenuTracker.broadcastSellItemRemoved(action.getItem());
-                            }
-                            case REMOVE_UNSOLD_ITEM -> {
-                                if (action.getItem() == null || !hasUnsoldItem(action.getItem())) break;
-                                super.removeUnsoldItem(action.getItem());
-                            }
+        for (Action action : actions) {
+            try {
+                switch (action.getType()) {
+                    case ADD_SELL_ITEM -> {
+                        if (action.getItem() == null || hasSellItem(action.getItem())) {
+                            break;
                         }
-                    } catch (SQLException e) {
-                        Main.getMessage().error("failed to apply log '%s'", e, action);
+                        try (PreparedStatement preparedStatement = connection.prepareStatement(String.format("SELECT * FROM sell_items WHERE uuid = '%s'", action.getItem().getKey()));
+                             ResultSet resultSet = preparedStatement.executeQuery()) {
+                            if (!resultSet.next()) break;
+                            SellItem sellItem = SellItem.fromResultSet(resultSet);
+                            writeLock(() -> addSellItem0(sellItem));
+                        }
+                    }
+                    case UPDATE_USER -> {
+                        if (action.getOwner() == null) break;
+                        try (PreparedStatement preparedStatement = connection.prepareStatement(String.format("SELECT * FROM users WHERE uuid = '%s'", action.getOwner()));
+                             ResultSet resultSet = preparedStatement.executeQuery()) {
+                            if (!resultSet.next()) break;
+                            User user = User.fromResultSet(resultSet);
+                            if (hasUser(user.uuid)) {
+                                writeLock(() -> super.replaceUser(user));
+                            } else {
+                                writeLock(() -> super.addUser(user));
+                            }
+                            boostCheck(user.uuid);
+                        }
+                    }
+                    case ADD_UNSOLD_ITEM -> {
+                        if (action.getItem() == null || hasUnsoldItem(action.getItem())) break;
+                        try (PreparedStatement preparedStatement = connection.prepareStatement(String.format("SELECT * FROM unsold_items WHERE uuid = '%s'", action.getItem().getKey()));
+                             ResultSet resultSet = preparedStatement.executeQuery()) {
+                            if (!resultSet.next()) break;
+                            UnsoldItem unsoldItem = UnsoldItem.fromResultSet(resultSet);
+                            writeLock(() -> addUnsoldItem0(unsoldItem));
+                        }
+                    }
+                    case REMOVE_SELL_ITEM -> {
+                        if (action.getItem() == null || !hasSellItem(action.getItem())) break;
+                        super.removeSellItem(action.getItem());
+                        ActiveMenuTracker.broadcastSellItemRemoved(action.getItem());
+                    }
+                    case REMOVE_UNSOLD_ITEM -> {
+                        if (action.getItem() == null || !hasUnsoldItem(action.getItem())) break;
+                        super.removeUnsoldItem(action.getItem());
                     }
                 }
-                return null;
-            });
-        } catch (SQLException e) {
-            Main.getMessage().error("Failed applying logs via ConnectionSource", e);
+            } catch (SQLException exception) {
+                Main.getMessage().error("failed to apply log '%s'", exception, action);
+            }
         }
     }
 
     @Override
     public void close() {
         super.close();
+        sqlExecuteTask.cancel();
         if (logClearTask != null) {
             logClearTask.cancel();
         }
         updateTask.cancel();
-        writeExecutor.shutdown();
-        try {
-            if (!writeExecutor.awaitTermination(10, TimeUnit.SECONDS)) {
-                Main.getMessage().warning("Timed out waiting for ConnectionSource write queue to drain!");
+        SqlWork pending;
+        while ((pending = sqlQueue.poll()) != null) {
+            try {
+                pending.run(connection);
+            } catch (SQLException exception) {
+                Main.getMessage().error("Failed executing pending mysql write on close", exception);
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
         }
-        // NOTE: Never close connectionProvider / connectionPool — ConnectionSource owns the shared pool.
+        try {
+            connection.close();
+        } catch (SQLException exception) {
+            Main.getMessage().error(exception);
+        }
         packetConnection.close();
         moneyGiver.close();
     }
 
     @Override
     public void save() {
-        // Writes are committed asynchronously on writeExecutor; wait for drain on close().
     }
 
     @Override
@@ -811,25 +742,17 @@ CREATE TABLE IF NOT EXISTS auction_prefs (
 
     private void applyGiveMoney() {
         List<ActionGiveMoney> actions = new ArrayList<>();
-        try {
-            executeTransactionSync(conn -> {
-                try (PreparedStatement ps = conn.prepareStatement("SELECT uuid, count FROM give_money WHERE server = ?")) {
-                    ps.setString(1, Main.getServerId());
-                    try (ResultSet rs = ps.executeQuery()) {
-                        while (rs.next()) {
-                            actions.add(ActionGiveMoney.fromResultSet(rs, false));
-                        }
-                    }
-                }
-                if (!actions.isEmpty()) {
-                    try (PreparedStatement del = conn.prepareStatement("DELETE FROM give_money WHERE server = ?")) {
-                        del.setString(1, Main.getServerId());
-                        del.executeUpdate();
-                    }
-                }
-            });
-        } catch (SQLException e) {
-            Main.getMessage().error("Failed applying give_money via ConnectionSource", e);
+        String query = String.format("SELECT uuid, count FROM `give_money` WHERE server = '%s'", Main.getServerId());
+        try (PreparedStatement preparedStatement = connection.prepareStatement(query);
+             ResultSet resultSet = preparedStatement.executeQuery()) {
+            while (resultSet.next()) {
+                actions.add(ActionGiveMoney.fromResultSet(resultSet, false));
+            }
+            try (PreparedStatement deleteStatement = connection.prepareStatement(String.format("DELETE FROM give_money WHERE server = '%s'", Main.getServerId()))) {
+                deleteStatement.execute();
+            }
+        } catch (SQLException exception) {
+            Main.getMessage().error(exception);
         }
         for (ActionGiveMoney action : actions) {
             OfflinePlayer player = Bukkit.getOfflinePlayer(action.getUuid());

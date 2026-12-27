@@ -40,7 +40,6 @@ public class SearchCmd extends Command<CommandSender> {
 
         List<Set<String>> filterGroups;
         if (rawQuery == null || rawQuery.isBlank()) {
-            // Search by item in main hand (or off hand), matching HolyWorld / LiteAuction
             ItemStack hand = player.getInventory().getItemInMainHand();
             if (hand.getType().isAir()) {
                 hand = player.getInventory().getItemInOffHand();

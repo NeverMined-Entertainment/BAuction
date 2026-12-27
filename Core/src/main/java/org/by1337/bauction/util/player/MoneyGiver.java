@@ -23,8 +23,8 @@ public class MoneyGiver {
     private final AtomicInteger counter = new AtomicInteger();
     private final Map<Integer, WaitNotifyCallBack<Status>> waiters = new ConcurrentHashMap<>();
     private final ExecutorService executor = new ThreadPoolExecutor(
-            2,
-            16,
+            10,
+            100,
             10L,
             TimeUnit.SECONDS,
             new LinkedBlockingQueue<>()
@@ -41,7 +41,6 @@ public class MoneyGiver {
     public void give(Double count, UUID player, String toServer) {
         executor.execute(() -> give0(count, player, toServer));
     }
-
     private void give0(Double count, UUID player, String toServer) {
         if (connection.hasConnection()) {
             int id = counter.getAndIncrement();
@@ -57,7 +56,7 @@ public class MoneyGiver {
                 @Override
                 protected void back0(@Nullable Status value) {
                     if (value != Status.OK) {
-                        mysqlDb.enqueueGiveMoney(toServer, player, count);
+                        mysqlDb.addSqlToQueue("INSERT INTO give_money (server, uuid, count) VALUES('%s', '%s', %s)", toServer, player, count);
                     }
                 }
             };
@@ -65,14 +64,15 @@ public class MoneyGiver {
 
             try {
                 callBack.wait_(2500);
-                if (waiters.remove(id) != null) {
-                    mysqlDb.enqueueGiveMoney(toServer, player, count);
+                if (waiters.remove(id) != null){
+                    mysqlDb.addSqlToQueue("INSERT INTO give_money (server, uuid, count) VALUES('%s', '%s', %s)", toServer, player, count);
                 }
-            } catch (Exception e) {
+            }catch (Exception e){
                 Main.getMessage().error(e);
             }
+
         } else {
-            mysqlDb.enqueueGiveMoney(toServer, player, count);
+            mysqlDb.addSqlToQueue("INSERT INTO give_money (server, uuid, count) VALUES('%s', '%s', %s)", toServer, player, count);
         }
     }
 
@@ -101,8 +101,7 @@ public class MoneyGiver {
         OK,
         ERROR
     }
-
-    public void close() {
+    public void close(){
         executor.shutdown();
     }
 }

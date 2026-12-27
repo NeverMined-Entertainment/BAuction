@@ -52,7 +52,7 @@ messages:
   offline-seller: '&cоффлайн'
   search-type: ''
 
-  # HolyWorld / LiteAuction messages
+  # Auction messages
   not_empty_shulker: "&#00D5FB▶ &#D2D7D8Нельзя продавать шалкер или рюкзак с предметами."
   price_out_of_bounds: "&#FB2222▶ &fЦена должна быть от &#FB2222{min} &fдо &#FB2222{max}&f."
   bids_step_limit: "&#FB2222▶ &fЦена шага не должна превышать 10% от начальной суммы"

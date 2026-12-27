@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 /**
- * HolyWorld / LiteAuction snake-track ItemBids screen (54 slots):
+ * Snake-track ItemBids screen (54 slots):
  * - Slot 4: lot preview
  * - Light-blue glass border
  * - 21 snake-track slots: lime stained glass for placed bids, black stained glass for next available bids
