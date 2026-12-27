@@ -56,7 +56,7 @@ public class NumberUtil {
     }
 
     /**
-     * Parses HolyWorld price strings: "1000", "1,500,000", "10k", "2.5k", "1kk", "1.5m".
+     * Parses price strings: "1000", "1,500,000", "10k", "2.5k", "1kk", "1.5m".
      * Returns -1 if invalid or non-positive.
      */
     public static long parsePrice(String rawInput) {
@@ -94,7 +94,7 @@ public class NumberUtil {
     }
 
     /**
-     * Parses HolyWorld bid duration strings like "5m", "30м", "1h", "6ч", "1d", "1д", "1h30m", or raw seconds.
+     * Parses bid duration strings like "5m", "30м", "1h", "6ч", "1d", "1д", "1h30m", or raw seconds.
      * Returns -1 if invalid.
      */
     public static long parseTimeToSeconds(String rawInput) {

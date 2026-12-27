@@ -33,7 +33,6 @@ public class Config {
     private String removeBidItemMenu;
     private String lang;
 
-    // HolyWorld / LiteAuction feature settings
     private boolean enableBids;
     private String currencySymbol;
     private long offerMinPrice;

@@ -2,15 +2,12 @@ package org.by1337.bauction;
 
 import com.google.common.base.Joiner;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
-import me.wyne.connection.api.CSApi;
-import me.wyne.connection.api.ConnectionProvider;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.by1337.bauction.assets.AssetsManager;
 import org.by1337.bauction.boost.Boost;
@@ -261,25 +258,19 @@ public final class Main extends JavaPlugin {
             throw new IllegalStateException("data base already loaded!");
         }
 
-        if (dbCfg.getDbType() == DbCfg.DbType.CONNECTION_SOURCE) {
-            ConnectionProvider provider = resolveConnectionProvider();
-            if (provider == null || !provider.isActive()) {
-                message.error("ConnectionSource provider is unavailable or inactive! Check plugins/ConnectionSource/config.yml.");
-                instance.getServer().getPluginManager().disablePlugin(instance);
-                return;
-            }
-            ThreadCreator.createThreadWithName("bauc ConnectionSource Db loader", () -> {
+        if (dbCfg.getDbType() == DbCfg.DbType.MYSQL) {
+            ThreadCreator.createThreadWithName("bauc Mysql Db loader", () -> {
                 TimeCounter timeCounter = new TimeCounter();
 
                 try {
-                    storage = new MysqlDb(cfg.getCategoryMap(), cfg.getSortingMap(), dbCfg, provider);
+                    storage = new MysqlDb(cfg.getCategoryMap(), cfg.getSortingMap(), dbCfg);
                     storage.load();
-                } catch (SQLException | IOException e) {
-                    message.error("failed to load db via ConnectionSource!", e);
+                } catch (IOException | SQLException exception) {
+                    message.error("failed to load db!", exception);
                     Bukkit.getScheduler().runTask(instance, () -> instance.getServer().getPluginManager().disablePlugin(instance));
                     return;
                 }
-                message.log(Lang.getMessage("successful_loading") + " (ConnectionSource)", storage.getSellItemsSize(), timeCounter.getTime());
+                message.log(Lang.getMessage("successful_loading"), storage.getSellItemsSize(), timeCounter.getTime());
 
                 getCommand("bauc").setTabCompleter(this::onTabComplete0);
                 getCommand("bauc").setExecutor(this::onCommand0);
@@ -290,8 +281,8 @@ public final class Main extends JavaPlugin {
                 storage = new FileDataBase(cfg.getCategoryMap(), cfg.getSortingMap());
                 try {
                     storage.load();
-                } catch (IOException e) {
-                    message.error("failed to load db!", e);
+                } catch (IOException exception) {
+                    message.error("failed to load db!", exception);
                     Bukkit.getScheduler().runTask(instance, () -> instance.getServer().getPluginManager().disablePlugin(instance));
                     return;
                 }
@@ -299,19 +290,6 @@ public final class Main extends JavaPlugin {
                 getCommand("bauc").setTabCompleter(this::onTabComplete0);
                 getCommand("bauc").setExecutor(this::onCommand0);
             }).start();
-        }
-    }
-
-    @Nullable
-    public static ConnectionProvider resolveConnectionProvider() {
-        RegisteredServiceProvider<ConnectionProvider> reg = Bukkit.getServicesManager().getRegistration(ConnectionProvider.class);
-        if (reg != null && reg.getProvider() != null) {
-            return reg.getProvider();
-        }
-        try {
-            return CSApi.getProvider();
-        } catch (Throwable ignored) {
-            return null;
         }
     }
 

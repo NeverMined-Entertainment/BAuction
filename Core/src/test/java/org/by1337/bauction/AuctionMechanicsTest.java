@@ -14,7 +14,7 @@ import org.junit.Test;
 import java.io.File;
 import java.util.*;
 
-public class HolyWorldAuctionTest {
+public class AuctionMechanicsTest {
 
     @Test
     public void testParsePrice() {
