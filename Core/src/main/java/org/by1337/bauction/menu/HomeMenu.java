@@ -1,13 +1,18 @@
 package org.by1337.bauction.menu;
 
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.by1337.bauction.Main;
+import org.by1337.bauction.db.kernel.PlayerPrefs;
 import org.by1337.bauction.db.kernel.SellItem;
 import org.by1337.bauction.db.kernel.User;
+import org.by1337.bauction.hook.lootpool.LootPoolCategoryBridge;
 import org.by1337.bauction.util.auction.Category;
-import org.by1337.bauction.util.common.ItemUtil;
 import org.by1337.bauction.util.auction.Sorting;
+import org.by1337.bauction.util.auction.TagUtil;
+import org.by1337.bauction.util.common.ItemUtil;
 import org.by1337.blib.command.Command;
 import org.by1337.blib.command.CommandException;
 import org.by1337.blib.command.argument.ArgumentBoolean;
@@ -56,13 +61,69 @@ public class HomeMenu extends Menu {
     private void init() {
         sortings.addAll(Main.getCfg().getSortingMap().values());
         categories.addAll(Main.getCfg().getCategoryMap().values());
-        user = (User) Main.getStorage().getUserOrCreate(viewer);
+        categories.addAll(LootPoolCategoryBridge.getDynamicCategories());
+        user = Main.getStorage().getUserOrCreate(viewer);
+
+        // Restore last saved category & sorting from PlayerPrefs
+        PlayerPrefs prefs = Main.getStorage().getOrCreatePlayerPrefs(viewer.getUniqueId());
+        selectCategoryByKey(prefs.getCategoryKey());
+        selectSortingByKey(prefs.getMarketSortingKey());
+
         registerPlaceholder("{max_page}", () -> maxPage == 0 ? 1 : maxPage);
         registerPlaceholder("{current_page}", () -> currentPage + 1);
         registerPlaceholder("{categories}", this::getCategoriesNames);
         registerPlaceholder("{custom_category_size}", () -> lastCustomCategorySize);
         registerPlaceholder("{sorting}", this::getSorting);
         registerPlaceholders(user);
+    }
+
+    public void selectCategoryByKey(@Nullable String key) {
+        if (key == null || key.isEmpty()) return;
+        for (int i = 0; i < categories.size(); i++) {
+            if (categories.get(i).nameKey().getName().equalsIgnoreCase(key)) {
+                categories.current = i;
+                return;
+            }
+        }
+    }
+
+    public void selectSortingByKey(@Nullable String key) {
+        if (key == null || key.isEmpty()) return;
+        for (int i = 0; i < sortings.size(); i++) {
+            if (sortings.get(i).nameKey().getName().equalsIgnoreCase(key)) {
+                sortings.current = i;
+                return;
+            }
+        }
+    }
+
+    public void copyContextFrom(BidsMenu bidsMenu) {
+        if (bidsMenu.getCustom() != null) {
+            this.custom = bidsMenu.getCustom();
+            this.categories.add(this.custom);
+            Collections.sort(this.categories);
+            this.categories.current = this.categories.indexOf(this.custom);
+        } else if (bidsMenu.getCategories().getCurrent() != null) {
+            selectCategoryByKey(bidsMenu.getCategories().getCurrent().nameKey().getName());
+        }
+    }
+
+    @Override
+    public void onClose(InventoryCloseEvent e) {
+        super.onClose(e);
+        if (Main.getStorage() != null) {
+            PlayerPrefs prefs = Main.getStorage().getOrCreatePlayerPrefs(viewer.getUniqueId());
+            prefs.setMode(PlayerPrefs.MODE_MARKET);
+            Category curCat = categories.getCurrent();
+            if (curCat != null && curCat != custom) {
+                prefs.setCategoryKey(curCat.nameKey().getName());
+            }
+            Sorting curSort = sortings.getCurrent();
+            if (curSort != null) {
+                prefs.setMarketSortingKey(curSort.nameKey().getName());
+            }
+            Main.getStorage().savePlayerPrefs(prefs);
+        }
     }
 
     @Override
@@ -85,7 +146,7 @@ public class HomeMenu extends Menu {
                     menuItemBuilder = cache.getSellingItemOnlyFull();
                 }
                 MenuItem menuItem = menuItemBuilder.build(this, item.getItemStack(), item);
-                if (ItemUtil.isShulker(item.getMaterial())) {
+                if (ItemUtil.isShulker(item.getMaterial()) && cache.getIfShulker() != null) {
                     var toAdd = cache.getIfShulker();
                     menuItem.getItemStack().editMeta(m -> {
                         var lore = new ArrayList<>(Objects.requireNonNullElse(m.lore(), Collections.emptyList()));
@@ -96,15 +157,11 @@ public class HomeMenu extends Menu {
                     if (!toAdd.getClicks().isEmpty()) {
                         menuItem.setClicks(new HashMap<>(menuItem.getClicks()));
                         for (ClickType clickType : toAdd.getClicks().keySet()) {
-                            if (menuItem.getClicks().containsKey(clickType)) {
-                                Main.getMessage().warning("Overlap click %s!", clickType.getConfigKeyClick());
-                            }
                             menuItem.getClicks().put(clickType, toAdd.getClicks().get(clickType));
                         }
                     }
-
                 }
-                if (viewer.hasPermission("bauc.admin") && !item.getSellerUuid().equals(user.getUuid())) {
+                if (viewer.hasPermission("bauc.admin") && !item.getSellerUuid().equals(user.getUuid()) && cache.getIfAdmin() != null) {
                     var toAdd = cache.getIfAdmin();
                     menuItem.getItemStack().editMeta(m -> {
                         var lore = new ArrayList<>(Objects.requireNonNullElse(m.lore(), Collections.emptyList()));
@@ -115,9 +172,6 @@ public class HomeMenu extends Menu {
                     if (!toAdd.getClicks().isEmpty()) {
                         menuItem.setClicks(new HashMap<>(menuItem.getClicks()));
                         for (ClickType clickType : toAdd.getClicks().keySet()) {
-                            if (menuItem.getClicks().containsKey(clickType)) {
-                                Main.getMessage().warning("Overlap click %s!", clickType.getConfigKeyClick());
-                            }
                             menuItem.getClicks().put(clickType, toAdd.getClicks().get(clickType));
                         }
                     }
@@ -133,45 +187,47 @@ public class HomeMenu extends Menu {
     }
 
     protected void setSellItems() {
-        boolean categoryChanged = lastCategory != categories.getCurrent();
         lastCategory = categories.getCurrent();
         lastPage = currentPage;
-        boolean sortChanged = !Objects.equals(lastSorting, sortings.getCurrent());
         lastSorting = sortings.getCurrent();
 
-        if (lastCategory == custom) {
-            if (sortChanged || sellItems == null || sellItems.isEmpty() || categoryChanged) {
-                sellItems = new ArrayList<>();
-                Main.getStorage().forEachSellItems(item -> {
-                    if (!custom.isSoft()) {
-                        if (item.hasAllTags(custom)) {
-                            sellItems.add(item);
-                        }
-                    } else {
+        if (lastCategory == custom || (lastCategory != null && lastCategory.isDynamicLootPool())) {
+            sellItems = new ArrayList<>();
+            Main.getStorage().forEachSellItems(item -> {
+                if (lastCategory == custom) {
+                    if (custom.getSearchFilterGroups() != null) {
                         if (custom.matches(item)) {
                             sellItems.add(item);
                         }
+                    } else if (!custom.isSoft()) {
+                        if (item.hasAllTags(custom)) {
+                            sellItems.add(item);
+                        }
+                    } else if (custom.matches(item)) {
+                        sellItems.add(item);
                     }
-
-                });
-                sellItems.sort(lastSorting.getComparator());
+                } else if (lastCategory.matches(item)) {
+                    sellItems.add(item);
+                }
+            });
+            sellItems.sort(lastSorting.getComparator());
+            if (lastCategory == custom) {
                 lastCustomCategorySize = sellItems.size();
             }
+        } else if (lastCategory != null) {
+            sellItems = new ArrayList<>();
+            Main.getStorage().forEachSellItemsBy(item -> sellItems.add(item), lastCategory.nameKey(), lastSorting.nameKey());
         } else {
             sellItems = new ArrayList<>();
-            Main.getStorage().forEachSellItemsBy(item -> {
-                sellItems.add(item);
-            }, lastCategory.nameKey(), lastSorting.nameKey());
         }
 
         maxPage = (int) Math.ceil((double) sellItems.size() / cache.getSlots().size());
 
-        if (currentPage > maxPage) {
-            currentPage = maxPage - 1;
-            if (currentPage < 0) currentPage = 0;
+        if (currentPage >= maxPage) {
+            currentPage = Math.max(0, maxPage - 1);
         }
 
-        if (currentPage * cache.getSlots().size() >= sellItems.size()) {
+        if (sellItems.isEmpty()) {
             maxPage = 0;
         }
     }
@@ -180,7 +236,7 @@ public class HomeMenu extends Menu {
         StringBuilder sb = new StringBuilder();
         Category c = categories.getCurrent();
         for (Category category : categories) {
-            if (c.equals(category)) {
+            if (Objects.equals(c, category)) {
                 sb.append(replace(category.selectedName())).append("\n");
             } else {
                 sb.append(replace(category.unselectedName())).append("\n");
@@ -193,7 +249,7 @@ public class HomeMenu extends Menu {
         StringBuilder sb = new StringBuilder();
         Sorting c = sortings.getCurrent();
         for (Sorting sorting : sortings) {
-            if (c.equals(sorting)) {
+            if (Objects.equals(c, sorting)) {
                 sb.append(replace(sorting.selectedName())).append("\n");
             } else {
                 sb.append(replace(sorting.unselectedName())).append("\n");
@@ -218,6 +274,7 @@ public class HomeMenu extends Menu {
                         .executor((menu, args) -> {
                             if (menu.currentPage < menu.maxPage - 1) {
                                 menu.currentPage++;
+                                ActiveMenuTracker.playSoundIfEnabled(menu.viewer, Sound.ENTITY_EGG_THROW);
                                 menu.refresh();
                             }
                         })
@@ -227,6 +284,7 @@ public class HomeMenu extends Menu {
                         .executor((menu, args) -> {
                             if (menu.currentPage > 0) {
                                 menu.currentPage--;
+                                ActiveMenuTracker.playSoundIfEnabled(menu.viewer, Sound.ENTITY_EGG_THROW);
                                 menu.refresh();
                             }
                         })
@@ -242,6 +300,8 @@ public class HomeMenu extends Menu {
                                 Main.getMessage().warning("unknown category %s", categoryS);
                             } else {
                                 menu.getCategories().current = index;
+                                menu.currentPage = 0;
+                                ActiveMenuTracker.playSoundIfEnabled(menu.viewer, Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
                                 menu.refresh();
                             }
                         })
@@ -250,6 +310,8 @@ public class HomeMenu extends Menu {
                 new Command<HomeMenu>("[CATEGORIES_NEXT]")
                         .executor((menu, args) -> {
                             menu.categories.getNext();
+                            menu.currentPage = 0;
+                            ActiveMenuTracker.playSoundIfEnabled(menu.viewer, Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
                             menu.refresh();
                         })
         );
@@ -257,6 +319,8 @@ public class HomeMenu extends Menu {
                 new Command<HomeMenu>("[CATEGORIES_PREVIOUS]")
                         .executor((menu, args) -> {
                             menu.categories.getPrevious();
+                            menu.currentPage = 0;
+                            ActiveMenuTracker.playSoundIfEnabled(menu.viewer, Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
                             menu.refresh();
                         })
         );
@@ -264,6 +328,7 @@ public class HomeMenu extends Menu {
                 new Command<HomeMenu>("[SORTING_NEXT]")
                         .executor((menu, args) -> {
                             menu.sortings.getNext();
+                            ActiveMenuTracker.playSoundIfEnabled(menu.viewer, Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
                             menu.refresh();
                         })
         );
@@ -271,6 +336,7 @@ public class HomeMenu extends Menu {
                 new Command<HomeMenu>("[SORTING_PREVIOUS]")
                         .executor((menu, args) -> {
                             menu.sortings.getPrevious();
+                            ActiveMenuTracker.playSoundIfEnabled(menu.viewer, Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
                             menu.refresh();
                         })
         );
@@ -280,11 +346,12 @@ public class HomeMenu extends Menu {
                         .executor((menu, args) -> {
                             if (menu.getLastClickedItem() == null || !(menu.getLastClickedItem().getData() instanceof SellItem sellItem))
                                 throw new CommandException("Clicked item is not sell item!");
-                            boolean soft = (boolean) args.getOrDefault("soft", false);
 
+                            HashSet<String> partialTags = TagUtil.getPartialTags(sellItem.getItemStack());
                             Category custom = Main.getCfg().getSorting().getAs("special.search", Category.class);
-                            custom.setSoft(soft);
-                            custom.setTags(sellItem.getTags());
+                            custom.setSoft(false);
+                            custom.setTags(partialTags);
+                            custom.setSearchFilterGroups(List.of(partialTags));
 
                             if (menu.custom != null) {
                                 menu.categories.remove(menu.custom);
@@ -294,6 +361,7 @@ public class HomeMenu extends Menu {
                             Collections.sort(menu.categories);
                             menu.categories.current = menu.categories.indexOf(custom);
                             menu.currentPage = 0;
+                            ActiveMenuTracker.playSoundIfEnabled(menu.viewer, Sound.BLOCK_NOTE_BLOCK_BELL);
                             menu.refresh();
                         })
         );
@@ -360,14 +428,14 @@ public class HomeMenu extends Menu {
         }
 
         public MenuItemBuilder getIfShulker() {
-            if (ifShulker == null) {
+            if (ifShulker == null && setting.getContext().getHandle().contains("if-shulker")) {
                 ifShulker = setting.getContext().getAs("if-shulker", MenuItemBuilder.class);
             }
             return ifShulker;
         }
 
         public MenuItemBuilder getIfAdmin() {
-            if (ifAdmin == null) {
+            if (ifAdmin == null && setting.getContext().getHandle().contains("if-admin")) {
                 ifAdmin = setting.getContext().getAs("if-admin", MenuItemBuilder.class);
             }
             return ifAdmin;

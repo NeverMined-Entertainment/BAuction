@@ -1,6 +1,7 @@
 package org.by1337.bauction.assets;
 
 import org.bukkit.plugin.Plugin;
+import org.by1337.bauction.search.ItemNameUtil;
 import org.by1337.blib.nbt.NBTParser;
 import org.by1337.blib.nbt.NBTToString;
 import org.by1337.blib.nbt.NBTToStringStyle;
@@ -12,6 +13,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
 
@@ -35,23 +37,32 @@ public class AssetsManager {
     }
 
     public class ItemNames {
-        private Map<String, String> translation;
-        private Map<String, String> translationTabCompleterStyle;
+        private Map<String, String> translation = new HashMap<>();
+        private Map<String, String> translationTabCompleterStyle = new HashMap<>();
 
-        public ItemNames() throws IOException {
-            if (!locale.contains("_")){
-                plugin.getLogger().log(Level.SEVERE, "Invalid locale syntax! Example: ru_ru, en_us. locale=" + locale);
-                throw new IllegalArgumentException("Invalid locale syntax! Example: ru_ru, en_us. locale=" + locale);
+        public ItemNames() {
+            // Load bundled assets.json translations first (offline-safe & exact LiteAuction Russian names)
+            ItemNameUtil.load(plugin);
+            Map<String, String> bundled = ItemNameUtil.getMaterialToRussian();
+            if (!bundled.isEmpty()) {
+                for (Map.Entry<String, String> entry : bundled.entrySet()) {
+                    String lower = entry.getValue().toLowerCase(Locale.ROOT);
+                    translation.put(entry.getKey(), lower);
+                    translationTabCompleterStyle.put(entry.getKey(), lower.replace(" ", "_"));
+                }
+                return;
+            }
+            if (!locale.contains("_")) {
+                plugin.getLogger().log(Level.WARNING, "Invalid locale syntax: " + locale);
+                return;
             }
             try {
                 downloadAndApply();
-            } catch (IOException e) {
-                plugin.getLogger().log(Level.SEVERE, "Failed to download lang!", e);
-                new File(dataFolder, locale + ".json").delete();
-                downloadAndApply();
+            } catch (Throwable e) {
+                plugin.getLogger().log(Level.WARNING, "Failed to download lang assets, continuing with bundled names", e);
             }
-
         }
+
         private void downloadAndApply() throws IOException {
             File f = AssetsDownloader.downloadFrom(
                     AssetsDownloader.SITE + "/" + Version.VERSION.getVer() + "/" + AssetsDownloader.LANG_PATH + "/" + locale + ".json",
@@ -89,7 +100,6 @@ public class AssetsManager {
                 ) {
                     compoundTag.remove(s);
                     hasRemoved = true;
-
                 }
             }
             if (hasRemoved) {

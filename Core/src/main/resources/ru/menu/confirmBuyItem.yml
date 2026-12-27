@@ -1,52 +1,52 @@
-menu_title: "&7Подтверждение"
+menu_title: "&0Покупка предмета"
 type: CHEST
 size: 27
-
 id: confirmBuyItem
 provider: itemViewer
 
 item:
   slot: 13
   lore:
-    - '&r '
-    - '&#5AD9FB&n▌&r &fПродавец: &#5AD9FB{seller_name}'
-    - '&#5AD9FB&n▌&r &fЦена: &#5AD9FB{price_format}'
-    - '&#5AD9FB▌&r &fИстекает: &#5AD9FB{expires}'
-    - '&r '
-    - '&#5AD9FB▌&r &fНажмите чтобы купить'
+    - ''
+    - ' &#00D8FF&l&n▍&#D5DBDC Категория:&#00D8FF {item_categories}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Продавец:&#00D8FF {seller_name}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Цена:&#00D8FF {price_currency}'
+    - ' &#00D8FF&l▍&#D5DBDC Цена за 1 ед.:&#00D8FF {price_for_one_currency}'
+    - ''
   click_commands:
-    - '[BUY_ITEM_FULL]'
+    - '[BUY_ITEM_FULL] {id}'
     - '[BACK_OR_CLOSE]'
-
 
 items:
   accept:
     material: LIME_STAINED_GLASS_PANE
     slots:
-      - 0-3
-      - 9-12
-      - 18-21
-    display_name: "&aПодтвердить"
+      - 0-2
+      - 9-11
+      - 18-20
+    display_name: "&#05FB00 ▶ &#D5DBDCКупить"
     lore: [ ]
     click_commands:
       - '[BUY_ITEM_FULL] {id}'
       - '[BACK_OR_CLOSE]'
 
+  neutral:
+    material: GRAY_STAINED_GLASS_PANE
+    slots:
+      - 3-5
+      - 12
+      - 14
+      - 21-23
+    display_name: " "
+    lore: [ ]
+
   deny:
     material: RED_STAINED_GLASS_PANE
     slots:
-      - 5-8
-      - 14-17
-      - 23-26
-    display_name: "&cОтклонить"
+      - 6-8
+      - 15-17
+      - 24-26
+    display_name: "&#FF2222 ▶ &#D5DBDCОтменить покупку"
     lore: [ ]
     click_commands:
       - '[BACK_OR_CLOSE]'
-
-  decor:
-    material: BLACK_STAINED_GLASS_PANE
-    slots:
-      - 4
-      - 22
-    display_name: " "
-    lore: [ ]

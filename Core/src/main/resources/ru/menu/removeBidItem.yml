@@ -1,0 +1,48 @@
+menu_title: "&0Снять предмет с продажи"
+type: CHEST
+size: 27
+id: removeBidItem
+provider: itemViewer
+
+item:
+  slot: 13
+  lore:
+    - ''
+    - ' &#00D8FF▶ &#D5DBDCНажмите, чтобы снять с продажи'
+  click_commands:
+    - '[TAKE_BID_ITEM] {id}'
+    - '[BACK_OR_CLOSE]'
+
+items:
+  approve:
+    material: LIME_STAINED_GLASS_PANE
+    slots:
+      - 0-2
+      - 9-11
+      - 18-20
+    display_name: "&#05FB00▶ &#D5DBDCСнять предмет с продажи"
+    lore: [ ]
+    click_commands:
+      - '[TAKE_BID_ITEM] {id}'
+      - '[BACK_OR_CLOSE]'
+
+  neutral:
+    material: GRAY_STAINED_GLASS_PANE
+    slots:
+      - 3-5
+      - 12
+      - 14
+      - 21-23
+    display_name: " "
+    lore: [ ]
+
+  cancel:
+    material: RED_STAINED_GLASS_PANE
+    slots:
+      - 6-8
+      - 15-17
+      - 24-26
+    display_name: "&#FF2222▶ &#D5DBDCОтменить"
+    lore: [ ]
+    click_commands:
+      - '[BACK_OR_CLOSE]'

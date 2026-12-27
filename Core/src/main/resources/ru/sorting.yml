@@ -1,240 +1,419 @@
-# Сортировка предметов
-# type - COMPARE_MAX или COMPARE_MIN, max - предметы будут находится в порядке убывания value, min - наоборот
-# value - по какому значению отсортировывать предметы, должно быть число
-# selected-name - когда выбрана эта сортировка, unselected-name - когда другая
-# priority - в каком порядке будет список с выбором сортировки
+# Сортировки и категории аукциона (HolyWorld + интеграция с LootPool)
+# У любой категории можно указать:
+#   tags: [...]            — теги предметов (материалы, PDC, чары, алиасы из tagUtil.yml)
+#   loot-pools: [...]      — ключи пулов из /lootpool (матчится в реальном времени!)
+#   loot-pool-match-material: false — true чтобы матчить только по материалу предмета из пула
+# Также автоматически:
+#   - пул ah-<ключ_категории> (например ah-spheres) автоматически добавляется к категории
+#   - любой пул с префиксом ah-cat-<имя> автоматически создаёт новую категорию в меню!
+
 sorting:
   sorting-1:
-    name: sorting-5
-    type: COMPARE_MAX
-    value: '{sale_time}'
-    selected-name: '&r  &6✔ Сначала новые'
-    unselected-name: '&r&7⏺ Сначала новые'
+    name: cheapest_first
+    type: COMPARE_MIN
+    value: '{price}'
+    selected-name: '&r&6✔ Сначала дешевые'
+    unselected-name: '<#9cf9ff>● <#d5dbdc>Сначала дешевые'
     priority: 0
 
   sorting-2:
-    name: sorting-6
-    type: COMPARE_MIN
-    value: '{sale_time}'
-    selected-name: '&r  &6✔ Сначала старые'
-    unselected-name: '&r&7⏺ Сначала старые'
+    name: expensive_first
+    type: COMPARE_MAX
+    value: '{price}'
+    selected-name: '&r&6✔ Сначала дорогие'
+    unselected-name: '<#9cf9ff>● <#d5dbdc>Сначала дорогие'
     priority: 1
 
   sorting-3:
-    name: sorting-1
-    type: COMPARE_MAX
-    value: '{price}'
-    selected-name: '&r  &6✔ Сначала дорогие'
-    unselected-name: '&r&7⏺ Сначала дорогие'
+    name: cheapest_per_unit
+    type: COMPARE_MIN
+    value: '{price_for_one}'
+    selected-name: '&r&6✔ Сначала дешевые за 1 ед.'
+    unselected-name: '<#9cf9ff>● <#d5dbdc>Сначала дешевые за 1 ед.'
     priority: 2
 
   sorting-4:
-    name: sorting-2
-    type: COMPARE_MIN
-    value: '{price}'
-    selected-name: '&r  &6✔ Сначала не дорогие'
-    unselected-name: '&r&7⏺ Сначала не дорогие'
+    name: expensive_per_unit
+    type: COMPARE_MAX
+    value: '{price_for_one}'
+    selected-name: '&r&6✔ Сначала дорогие за 1 ед.'
+    unselected-name: '<#9cf9ff>● <#d5dbdc>Сначала дорогие за 1 ед.'
     priority: 3
 
   sorting-5:
-    name: sorting-3
+    name: newest_first
     type: COMPARE_MAX
-    value: '{price_for_one}'
-    selected-name: '&r  &6✔ Сначала дорогие за штуку'
-    unselected-name: '&r&7⏺ Сначала дорогие за штуку'
+    value: '{sale_time}'
+    selected-name: '&r&6✔ Сначала новые'
+    unselected-name: '<#9cf9ff>● <#d5dbdc>Сначала новые'
     priority: 4
 
   sorting-6:
-    name: sorting-4
+    name: oldest_first
     type: COMPARE_MIN
-    value: '{price_for_one}'
-    selected-name: '&r  &6✔ Сначала не дорогие за штуку'
-    unselected-name: '&r&7⏺ Сначала не дорогие за штуку'
+    value: '{sale_time}'
+    selected-name: '&r&6✔ Сначала старые'
+    unselected-name: '<#9cf9ff>● <#d5dbdc>Сначала старые'
     priority: 5
 
-
-
-# Каждый предмет получает теги для сортировки
-# Все теги указываются в нижнем регистре
-# В теги попадают
-#   - Материал
-#   - Все зачарования
-#   - Все эффекты зелий
-#   - И несколько особенный
-# Список особенных тегов
-#   - isflammable - Проверьте, не является ли материал блоком и не может ли он загореться.
-#   - isburnable - Проверьте, не представляет ли материал блок и может ли он сгореть.
-#   - isfuel - Проверяет, можно ли использовать этот материал в качестве топлива в печи.
-#   - hasgravity - Действует ли на этот материал сила тяжести.
-#   - issolid - Проверьте, является ли материал блочным и твердым (на нем можно строить)
-#   - isrecord - Если этот материал представляет собой воспроизводимый музыкальный диск.
-#   - isedible - Проверяет, съедобен ли этот материал.
-#   - isblock - Проверяет, является ли этот материал размещаемым блоком.
-#   - any - Любой предмет
-#
 special:
-  # Это категория по поиску /ah search <>. Она появится только если игрок ввёл эту команду
   search:
     name: search
-    selected-name: '&r  &6✔ Поиск  &8(&7{custom_category_size} шт.&8)'
-    unselected-name: '&r&7⏺ Поиск  &8(&7{custom_category_size} шт.&8)'
     display-name: 'Поиск'
-    priority: 0 # приоритет он влияет на то в каком порядке будут категории
-    tags: [ ] # Теги сами подставятся
-  # Все категории ниже можно изменять как угодно плагин не привязан к их ключам
+    selected-name: '&r&6✔ Поиск'
+    unselected-name: '<#9cf9ff>● <white>Поиск'
+    priority: 0
+    tags: [ ]
+
 categories:
   any:
     name: any
-    selected-name: '&r  &6✔ Всё подряд &8(&7%bauction_ah_size_any% шт.&8)'
-    unselected-name: '&r&7⏺ Всё подряд &8(&7%bauction_ah_size_any% шт.&8)'
+    display-name: 'Все подряд'
+    selected-name: '&r&6✔ Все подряд'
+    unselected-name: '<#9cf9ff>● <white>Все подряд'
     priority: 1
     tags:
       - 'any'
+
   tools:
     name: tools
-    selected-name: '&r  &6✔ Инструменты &8(&7%bauction_ah_size_tools% шт.&8)'
-    unselected-name: '&r&7⏺ Инструменты &8(&7%bauction_ah_size_tools% шт.&8)'
+    display-name: 'Инструменты'
+    selected-name: '&r&6✔ Инструменты'
+    unselected-name: '<#9cf9ff>● <white>Инструменты'
     priority: 2
     tags:
       - 'is_tool'
+    loot-pools:
+      - 'tools-common'
+      - 'tools-rare'
+      - 'tools-epic'
+      - 'tools-legendary'
+      - 'miners-dream'
+      - 'jack-o-pickaxe'
+
   weapon:
     name: weapon
-    selected-name: '&r  &6✔ Оружие &8(&7%bauction_ah_size_weapon% шт.&8)'
-    unselected-name: '&r&7⏺ Оружие &8(&7%bauction_ah_size_weapon% шт.&8)'
+    display-name: 'Оружие'
+    selected-name: '&r&6✔ Оружие'
+    unselected-name: '<#9cf9ff>● <white>Оружие'
     priority: 3
     tags:
       - 'is_weapon'
+    loot-pools:
+      - 'weapons-common'
+      - 'weapons-rare'
+      - 'weapons-epic'
+      - 'weapons-legendary'
+      - 'profit-farm'
+
   blocks:
     name: blocks
-    selected-name: '&r  &6✔ Блоки &8(&7%bauction_ah_size_blocks% шт.&8)'
-    unselected-name: '&r&7⏺ Блоки &8(&7%bauction_ah_size_blocks% шт.&8)'
+    display-name: 'Блоки'
+    selected-name: '&r&6✔ Блоки'
+    unselected-name: '<#9cf9ff>● <white>Блоки'
     priority: 4
+    fallback: true
+    vanilla-generic: true
     tags:
       - 'is_block'
+
+  decorate_blocks:
+    name: decorate_blocks
+    display-name: 'Декоративные блоки'
+    selected-name: '&r&6✔ Декоративные блоки'
+    unselected-name: '<#9cf9ff>● <white>Декоративные блоки'
+    priority: 5
+    vanilla-generic: true
+    tags:
+      - 'is_decorate'
+
   mechanisms:
     name: mechanisms
-    selected-name: '&r  &6✔ Механизмы &8(&7%bauction_ah_size_mechanisms% шт.&8)'
-    unselected-name: '&r&7⏺ Механизмы &8(&7%bauction_ah_size_mechanisms% шт.&8)'
-    priority: 5
+    display-name: 'Механизмы'
+    selected-name: '&r&6✔ Механизмы'
+    unselected-name: '<#9cf9ff>● <white>Механизмы'
+    priority: 6
+    vanilla-generic: true
     tags:
-      - 'tnt'
-      - 'fire_charge'
-      - 'sticky_piston'
-      - 'piston'
-      - 'tripwire_hook'
-      - 'rail'
-      - 'hopper'
-      - 'observer'
-      - 'tnt_minecart'
-      - 'redstone_torch'
-      - 'slime_block'
-      - 'chest_minecart'
-      - 'minecart'
-      - 'hopper_minecart'
-      - 'redstone'
+      - 'is_mechanism'
+
   alchemy:
     name: alchemy
-    selected-name: '&r  &6✔ Алхимия &8(&7%bauction_ah_size_alchemy% шт.&8)'
-    unselected-name: '&r&7⏺ Алхимия &8(&7%bauction_ah_size_alchemy% шт.&8)'
-    priority: 6
+    display-name: 'Алхимия'
+    selected-name: '&r&6✔ Алхимия'
+    unselected-name: '<#9cf9ff>● <white>Алхимия'
+    priority: 7
+    vanilla-generic: true
     tags:
-      - 'glass_bottle'
-      - 'redstone'
-      - 'golden_carrot'
-      - 'glowstone_dust'
-      - 'gunpowder'
-      - 'brown_mushroom'
-      - 'fermented_spider_eye'
-      - 'blaze_powder'
-      - 'scute'
-      - 'magma_cream'
-      - 'nether_wart'
-      - 'turtle_helmet'
-      - 'brewing_stand'
-      - 'phantom_membrane'
-      - 'red_mushroom'
-      - 'dragon_breath'
-      - 'sugar'
-      - 'glistering_melon_slice'
-      - 'ghast_tear'
-      - 'rabbit_foot'
+      - 'is_alchemy'
 
   food:
     name: food
-    selected-name: '&r  &6✔ Еда &8(&7%bauction_ah_size_food% шт.&8)'
-    unselected-name: '&r&7⏺ Еда &8(&7%bauction_ah_size_food% шт.&8)'
-    priority: 7
+    display-name: 'Еда'
+    selected-name: '&r&6✔ Еда'
+    unselected-name: '<#9cf9ff>● <white>Еда'
+    priority: 8
+    vanilla-generic: true
     tags:
       - 'is_edible'
 
   potions:
     name: potions
-    selected-name: '&r  &6✔ Зелья &8(&7%bauction_ah_size_potions% шт.&8)'
-    unselected-name: '&r&7⏺ Зелья &8(&7%bauction_ah_size_potions% шт.&8)'
-    priority: 8
+    display-name: 'Зелья'
+    selected-name: '&r&6✔ Зелья'
+    unselected-name: '<#9cf9ff>● <white>Зелья'
+    priority: 9
     tags:
       - 'potion'
-      - 'glass_bottle'
       - 'splash_potion'
       - 'lingering_potion'
+      - 'customitems:ci-key:winner-potion'
+      - 'customitems:ci-key:better-speed*'
+      - 'customitems:ci-key:better-strength*'
+      - 'customitems:ci-key:turtle'
+      - 'customitems:ci-key:jump-boost-3'
 
   enchanted:
     name: enchanted
-    selected-name: '&r  &6✔ Зачарование &8(&7%bauction_ah_size_enchanted% шт.&8)'
-    unselected-name: '&r&7⏺ Зачарование &8(&7%bauction_ah_size_enchanted% шт.&8)'
-    priority: 9
+    display-name: 'Зачарование'
+    selected-name: '&r&6✔ Зачарование'
+    unselected-name: '<#9cf9ff>● <white>Зачарование'
+    priority: 10
+    vanilla-generic: true
     tags:
       - 'experience_bottle'
       - 'enchanted_book'
       - 'anvil'
       - 'bookshelf'
       - 'enchanting_table'
+      - 'grindstone'
+      - 'customitems:ci-key:tipo-exp-bottle'
+    loot-pools:
+      - 'books-common'
+      - 'books-rare'
+      - 'tipo-exp-bottle'
 
   armor:
     name: armor
-    selected-name: '&r  &6✔ Броня &8(&7%bauction_ah_size_armor% шт.&8)'
-    unselected-name: '&r&7⏺ Броня &8(&7%bauction_ah_size_armor% шт.&8)'
-    priority: 10
+    display-name: 'Броня'
+    selected-name: '&r&6✔ Броня'
+    unselected-name: '<#9cf9ff>● <white>Броня'
+    priority: 11
     tags:
       - 'is_armor'
+    loot-pools:
+      - 'armor-common'
+      - 'armor-rare'
+      - 'armor-epic'
+      - 'armor-legendary'
+      - 'bp-armor'
+      - 'container-elytra'
 
   unique_items:
     name: unique_items
-    selected-name: '&r  &6✔ Уникальные предметы &8(&7%bauction_ah_size_unique_items% шт.&8)'
-    unselected-name: '&r&7⏺ Уникальные предметы &8(&7%bauction_ah_size_unique_items% шт.&8)'
-    priority: 11
+    display-name: 'Уникальные предметы'
+    selected-name: '&r&6✔ Уникальные предметы'
+    unselected-name: '<#9cf9ff>● <white>Уникальные предметы'
+    priority: 12
+    suppress-vanilla: true
     tags:
       - 'is_spawn_agg'
       - 'spawner'
+      - 'dragon_egg'
+      - 'customitems:ci-key:explosion-trap'
+      - 'customitems:ci-key:trap'
+      - 'customitems:ci-key:stun'
+      - 'customitems:ci-key:snowball'
+      - 'customitems:ci-key:explosion'
+      - 'customitems:ci-key:last-cry'
+      - 'customitems:ci-key:jack-o-lantern'
+      - 'customitems:ci-key:jack-o-pickaxe'
+      - 'customitems:ci-key:fast-furnace'
+      - 'customitems:ci-key:unbreakable-anvil'
+      - 'customitems:ci-key:gunpowder-block'
+      - 'customitems:ci-key:unique-key'
+      - 'customitems:ci-key:special-compass'
+      - 'customitems:ci-key:battle-fragment'
+      - 'customitems:ci-key:dragon-egg'
+      - 'customitems:ci-key:egg-fragment*'
+      - 'customitems:ci-key:mythical-*'
+      - 'customitems:ci-key:backpack-*'
+      - 'customitems:ci-key:meadow-shears-*'
+      - 'customitems:ci-key:*-picklock'
+      - 'customtnt:tnt-key:*'
+    loot-pools:
+      - 'custom-tnt'
+      - 'unique-key'
+      - 'special-compass'
+      - 'battle-fragment'
+      - 'dragon-egg'
+      - 'ps-unique'
 
   donat_items:
     name: donat_items
-    selected-name: '&r  &6✔ Донатные предметы &8(&7%bauction_ah_size_donat_items% шт.&8)'
-    unselected-name: '&r&7⏺ Донатные предметы &8(&7%bauction_ah_size_donat_items% шт.&8)'
-    priority: 12
+    display-name: 'Донатные вещи'
+    selected-name: '&r&6✔ Донатные вещи'
+    unselected-name: '<#9cf9ff>● <white>Донатные вещи'
+    priority: 13
+    suppress-vanilla: true
     tags:
-      - 'is_spawn_agg'
-      - 'spawner'
+      - 'customitems:ci-key:infinity-*'
+      - 'customitems:ci-key:eternity-*'
+      - 'customitems:ci-key:stinger-*'
+      - 'customitems:ci-key:dragon-*'
+      - 'customitems:ci-key:kraken-*'
+      - 'customitems:ci-key:wither-*'
+      - 'customitems:ci-key:ghast-*'
+      - 'customitems:ci-key:mustang-*'
+      - 'customitems:ci-key:griefer-*'
+      - 'customitems:ci-key:armor-elytra'
+      - 'customitems:ci-key:unbreakable-elytra'
+      - 'customitems:ci-key:helm-of-sun'
+      - 'customitems:ci-key:boots-of-sun'
+      - 'customitems:ci-key:cerber-sword'
+      - 'customitems:ci-key:miners-dream'
+      - 'customitems:ci-key:unbreakable-miners-dream'
+      - 'customitems:ci-key:profit-farm*'
+      - 'customitems:ci-key:smelter-shovel'
+      - 'customitems:ci-key:thunderer'
+      - 'customitems:ci-key:vupsens-dream'
+      - 'customitems:ci-key:shitty-pickaxe'
+    loot-pools:
+      - 'miners-dream'
+      - 'profit-farm'
+
+  expkeeper:
+    name: expkeeper
+    display-name: 'Хранитель опыта'
+    selected-name: '&r&6✔ Хранитель опыта'
+    unselected-name: '<#9cf9ff>● <white>Хранитель опыта'
+    priority: 14
+    exclusive: true
+    tags:
+      - 'customitems:ci-key:15-levels'
+      - 'customitems:ci-key:30-levels'
+      - 'customitems:ci-key:50-levels'
+      - 'customitems:ci-key:100-levels'
+      - 'customitems:ci-key:150-levels'
+      - 'customitems:ci-key:250-levels'
+      - 'customitems:ci-key:500-levels'
+      - 'customitems:ci-key:hunter'
+      - 'customitems:ci-key:snowman'
+      - 'customitems:ci-key:illuminator'
+      - 'customitems:ci-key:enderman'
+      - 'customitems:ci-key:anti-phantom'
+      - 'customitems:ci-key:telekinesis'
+      - 'customitems:ci-key:gravity'
+      - 'customitems:ci-key:lifesteal'
+      - 'customitems:ci-key:justice'
+      - 'customitems:ci-key:artifact'
+      - 'customitems:ci-key:blast-resistance'
+      - 'customitems:ci-key:fire-resistance'
+      - 'customitems:ci-key:haste'
+      - 'customitems:ci-key:health-boost'
+      - 'customitems:ci-key:night-vision'
+      - 'customitems:ci-key:regeneration'
+      - 'customitems:ci-key:resistance'
+      - 'customitems:ci-key:saturation'
+      - 'customitems:ci-key:speed'
+      - 'customitems:ci-key:water-breathing'
+    loot-pools:
+      - 'keeper-common'
+      - 'keeper-rare'
+      - 'keeper-epic'
+      - 'keeper-end'
+      - 'artifact'
+
+  spheres:
+    name: spheres
+    display-name: 'Сферы и талисманы'
+    selected-name: '&r&6✔ Сферы и талисманы'
+    unselected-name: '<#9cf9ff>● <white>Сферы и талисманы'
+    priority: 15
+    exclusive: true
+    tags:
+      - 'bigtalisman:is-sphere:*'
+      - 'bigtalisman:sphere-key:*'
+      - 'bigtalisman:sphere-effects:*'
+      - 'customitems:ci-key:fragment'
+    loot-pools:
+      - 'spheres-common'
+      - 'spheres-rare'
+      - 'bp-spheres'
+      - 'bp-talismans'
+      - 'sphere-flash'
+      - 'sphere-cerber'
+      - 'sphere-armortality'
+      - 'sphere-immortality'
+      - 'sphere-stinger'
+      - 'sphere-eternity'
+      - 'talisman-eternity'
+      - 'talisman-infinity'
+      - 'talisman-satire'
+      - 'talisman-stinger'
 
   jewelry:
     name: jewelry
-    selected-name: '&r  &6✔ Драгоценности &8(&7%bauction_ah_size_jewelry% шт.&8)'
-    unselected-name: '&r&7⏺ Драгоценности &8(&7%bauction_ah_size_jewelry% шт.&8)'
-    priority: 12
+    display-name: 'Драгоценности'
+    selected-name: '&r&6✔ Драгоценности'
+    unselected-name: '<#9cf9ff>● <white>Драгоценности'
+    priority: 16
+    vanilla-generic: true
     tags:
       - 'totem_of_undying'
       - 'iron_ingot'
-      - 'ancient_debris'
-      - 'netherite_block'
-      - 'emerald_ore'
-      - 'enchanted_golden_apple'
-      - 'netherite_ignot'
-      - 'diamond'
+      - 'iron_block'
+      - 'iron_ore'
+      - 'gold_ingot'
       - 'gold_block'
       - 'gold_ore'
-      - 'netherite_scrap'
-      - 'end_crystal'
-      - 'lapis_lazuli'
-      - 'iron_block'
+      - 'diamond'
       - 'diamond_block'
-      - 'iron_ore'
+      - 'diamond_ore'
+      - 'emerald'
+      - 'emerald_block'
+      - 'emerald_ore'
+      - 'netherite_ingot'
+      - 'netherite_block'
+      - 'netherite_scrap'
+      - 'ancient_debris'
+      - 'enchanted_golden_apple'
+      - 'golden_apple'
+      - 'end_crystal'
+      - 'nether_star'
+      - 'beacon'
+      - 'lapis_lazuli'
+      - 'lapis_block'
+      - 'coal'
+      - 'coal_block'
+      - 'quartz'
+
+  cultures:
+    name: cultures
+    display-name: 'Растительность'
+    selected-name: '&r&6✔ Растительность'
+    unselected-name: '<#9cf9ff>● <white>Растительность'
+    priority: 17
+    vanilla-generic: true
+    tags:
+      - 'is_plant'
+
+  misc:
+    name: misc
+    display-name: 'Разное'
+    selected-name: '&r&6✔ Разное'
+    unselected-name: '<#9cf9ff>● <white>Разное'
+    priority: 18
+    vanilla-generic: true
+    tags:
+      - 'is_misc'
+
+  mobs:
+    name: mobs
+    display-name: 'Лут с мобов'
+    selected-name: '&r&6✔ Лут с мобов'
+    unselected-name: '<#9cf9ff>● <white>Лут с мобов'
+    priority: 19
+    vanilla-generic: true
+    tags:
+      - 'is_mob_loot'

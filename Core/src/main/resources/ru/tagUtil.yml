@@ -1,6 +1,5 @@
-
 tags:
-  # is_spawn_agg
+  # Яйца призыва
   is_spawn_agg:
     - 'bat_spawn_egg'
     - 'bee_spawn_egg'
@@ -67,8 +66,14 @@ tags:
     - 'zombie_villager_spawn_egg'
     - 'zombified_piglin_spawn_egg'
 
-  # is_weapon
+  # Оружие
   is_weapon:
+    - 'wooden_sword'
+    - 'stone_sword'
+    - 'golden_sword'
+    - 'iron_sword'
+    - 'diamond_sword'
+    - 'netherite_sword'
     - 'bow'
     - 'arrow'
     - 'spectral_arrow'
@@ -76,7 +81,7 @@ tags:
     - 'trident'
     - 'crossbow'
 
-  #is_armor
+  # Броня
   is_armor:
     - 'turtle_helmet'
     - 'leather_helmet'
@@ -106,7 +111,7 @@ tags:
     - 'shield'
     - 'elytra'
 
-  #is_tool
+  # Инструменты
   is_tool:
     - 'wooden_shovel'
     - 'wooden_pickaxe'
@@ -133,10 +138,543 @@ tags:
     - 'netherite_axe'
     - 'netherite_hoe'
     - 'flint_and_steel'
+    - 'shears'
+    - 'fishing_rod'
 
+  # Декоративные блоки
+  is_decorate:
+    - 'glass'
+    - 'glass_pane'
+    - 'white_stained_glass'
+    - 'orange_stained_glass'
+    - 'magenta_stained_glass'
+    - 'light_blue_stained_glass'
+    - 'yellow_stained_glass'
+    - 'lime_stained_glass'
+    - 'pink_stained_glass'
+    - 'gray_stained_glass'
+    - 'light_gray_stained_glass'
+    - 'cyan_stained_glass'
+    - 'purple_stained_glass'
+    - 'blue_stained_glass'
+    - 'brown_stained_glass'
+    - 'green_stained_glass'
+    - 'red_stained_glass'
+    - 'black_stained_glass'
+    - 'lantern'
+    - 'soul_lantern'
+    - 'sea_lantern'
+    - 'glowstone'
+    - 'shroomlight'
+    - 'painting'
+    - 'item_frame'
+    - 'armor_stand'
+    - 'flower_pot'
+    - 'end_rod'
+    - 'bell'
+    - 'campfire'
+    - 'soul_campfire'
+    - 'chest'
+    - 'ender_chest'
+    - 'barrel'
+    - 'conduit'
+    - 'player_head'
+    - 'zombie_head'
+    - 'creeper_head'
+    - 'dragon_head'
+    - 'skeleton_skull'
 
-# Кастомные подсказки из /ah search
-# Формат <перевод>: <любой тег>
+  # Механизмы
+  is_mechanism:
+    - 'tnt'
+    - 'fire_charge'
+    - 'sticky_piston'
+    - 'piston'
+    - 'tripwire_hook'
+    - 'rail'
+    - 'powered_rail'
+    - 'detector_rail'
+    - 'activator_rail'
+    - 'hopper'
+    - 'observer'
+    - 'dispenser'
+    - 'dropper'
+    - 'repeater'
+    - 'comparator'
+    - 'lever'
+    - 'redstone_lamp'
+    - 'redstone_block'
+    - 'daylight_detector'
+    - 'target'
+    - 'tnt_minecart'
+    - 'redstone_torch'
+    - 'slime_block'
+    - 'honey_block'
+    - 'chest_minecart'
+    - 'minecart'
+    - 'hopper_minecart'
+    - 'redstone'
+
+  # Алхимия
+  is_alchemy:
+    - 'glass_bottle'
+    - 'glowstone_dust'
+    - 'gunpowder'
+    - 'fermented_spider_eye'
+    - 'spider_eye'
+    - 'blaze_powder'
+    - 'scute'
+    - 'magma_cream'
+    - 'brewing_stand'
+    - 'phantom_membrane'
+    - 'dragon_breath'
+    - 'sugar'
+    - 'glistering_melon_slice'
+    - 'ghast_tear'
+    - 'rabbit_foot'
+    - 'cauldron'
+
+  # Растительность
+  is_plant:
+    - 'wheat'
+    - 'wheat_seeds'
+    - 'beetroot_seeds'
+    - 'melon_seeds'
+    - 'pumpkin_seeds'
+    - 'sugar_cane'
+    - 'bamboo'
+    - 'cactus'
+    - 'kelp'
+    - 'sea_pickle'
+    - 'vine'
+    - 'lily_pad'
+    - 'nether_wart'
+    - 'chorus_fruit'
+    - 'chorus_flower'
+    - 'cocoa_beans'
+    - 'oak_sapling'
+    - 'spruce_sapling'
+    - 'birch_sapling'
+    - 'jungle_sapling'
+    - 'acacia_sapling'
+    - 'dark_oak_sapling'
+    - 'dandelion'
+    - 'poppy'
+    - 'blue_orchid'
+    - 'allium'
+    - 'azure_bluet'
+    - 'red_tulip'
+    - 'orange_tulip'
+    - 'white_tulip'
+    - 'pink_tulip'
+    - 'oxeye_daisy'
+    - 'cornflower'
+    - 'lily_of_the_valley'
+    - 'wither_rose'
+    - 'sunflower'
+    - 'lilac'
+    - 'rose_bush'
+    - 'peony'
+    - 'brown_mushroom'
+    - 'red_mushroom'
+    - 'crimson_fungus'
+    - 'warped_fungus'
+    - 'sweet_berries'
+
+  # Лут с мобов
+  is_mob_loot:
+    - 'rotten_flesh'
+    - 'bone'
+    - 'string'
+    - 'gunpowder'
+    - 'ender_pearl'
+    - 'blaze_rod'
+    - 'ghast_tear'
+    - 'magma_cream'
+    - 'slime_ball'
+    - 'phantom_membrane'
+    - 'shulker_shell'
+    - 'wither_skeleton_skull'
+    - 'leather'
+    - 'feather'
+    - 'ink_sac'
+    - 'prismarine_shard'
+    - 'prismarine_crystals'
+    - 'rabbit_hide'
+    - 'rabbit_foot'
+    - 'scute'
+    - 'nautilus_shell'
+    - 'heart_of_the_sea'
+    - 'dragon_breath'
+    - 'egg'
+    - 'honeycomb'
+
+  # Разное
+  is_misc:
+    - 'compass'
+    - 'clock'
+    - 'lead'
+    - 'name_tag'
+    - 'bucket'
+    - 'water_bucket'
+    - 'lava_bucket'
+    - 'milk_bucket'
+    - 'saddle'
+    - 'iron_horse_armor'
+    - 'golden_horse_armor'
+    - 'diamond_horse_armor'
+    - 'firework_rocket'
+    - 'firework_star'
+    - 'book'
+    - 'writable_book'
+    - 'written_book'
+    - 'paper'
+    - 'map'
+    - 'filled_map'
+    - 'ender_eye'
+    - 'snowball'
+    - 'boat'
+    - 'oak_boat'
+    - 'spruce_boat'
+    - 'birch_boat'
+    - 'jungle_boat'
+    - 'acacia_boat'
+    - 'dark_oak_boat'
+    - 'shulker_box'
+    - 'white_shulker_box'
+    - 'orange_shulker_box'
+    - 'magenta_shulker_box'
+    - 'light_blue_shulker_box'
+    - 'yellow_shulker_box'
+    - 'lime_shulker_box'
+    - 'pink_shulker_box'
+    - 'gray_shulker_box'
+    - 'light_gray_shulker_box'
+    - 'cyan_shulker_box'
+    - 'purple_shulker_box'
+    - 'blue_shulker_box'
+    - 'brown_shulker_box'
+    - 'green_shulker_box'
+    - 'red_shulker_box'
+    - 'black_shulker_box'
+
+# Кастомные переводы и теги для /ah search (адаптированы под наши CustomItems / CustomTNT / CustomEnchants / LootPool)
+# Поддерживаются мульти-теги через запятую (требуются все, AND) и wildcard *
 translate:
-  невидимость: invisibility
-  инвиз: invisibility
+  # === PvP и расходники (CustomItems) ===
+  "взрывная трапка": "customitems:ci-key:explosion-trap"
+  "взрывка": "customitems:ci-key:explosion-trap"
+  "трапка": "customitems:ci-key:trap"
+  "стан": "customitems:ci-key:stun"
+  "оглушение": "customitems:ci-key:stun"
+  "снежок": "customitems:ci-key:snowball"
+  "ком снега": "customitems:ci-key:snowball"
+  "взрывная штучка": "customitems:ci-key:explosion"
+  "прощальный гул": "customitems:ci-key:last-cry"
+  "светильник джейка": "customitems:ci-key:jack-o-lantern"
+  "явка": "customitems:ci-key:jack-o-lantern"
+  "кирка джейка": "customitems:ci-key:jack-o-pickaxe"
+  "золотая кирка джейка": "customitems:ci-key:jack-o-pickaxe"
+  "быстрая печка": "customitems:ci-key:fast-furnace"
+  "нерушимая наковальня": "customitems:ci-key:unbreakable-anvil"
+  "взрывчатое вещество": "customitems:ci-key:gunpowder-block"
+  "блок пороха": "customitems:ci-key:gunpowder-block"
+  "пузырь опыта": "customitems:ci-key:tipo-exp-bottle"
+  "пузырек опыта": "customitems:ci-key:tipo-exp-bottle"
+
+  # === Кастомный динамит (CustomTNT) ===
+  "ашка": "customtnt:tnt-key:tnt-a"
+  "динамит а": "customtnt:tnt-key:tnt-a"
+  "динамит a": "customtnt:tnt-key:tnt-a"
+  "бешка": "customtnt:tnt-key:tnt-b"
+  "динамит б": "customtnt:tnt-key:tnt-b"
+  "динамит b": "customtnt:tnt-key:tnt-b"
+  "динамит б2": "customtnt:tnt-key:tnt-b2"
+  "динамит b2": "customtnt:tnt-key:tnt-b2"
+  "динамит с4": "customtnt:tnt-key:tnt-c4"
+  "динамит c4": "customtnt:tnt-key:tnt-c4"
+  "с4 взрывчатка": "customtnt:tnt-key:tnt-c4"
+  "c4 взрывчатка": "customtnt:tnt-key:tnt-c4"
+  "сишка": "customtnt:tnt-key:tnt-c4"
+  "волна": "customtnt:tnt-key:tnt-wave"
+  "разрывная волна": "customtnt:tnt-key:tnt-wave"
+  "ледяная волна": "customtnt:tnt-key:tnt-icewave"
+  "стиллер": "customtnt:tnt-key:tnt-steal"
+  "надежный стиллер": "customtnt:tnt-key:tnt-coolsteal"
+  "надёжный стиллер": "customtnt:tnt-key:tnt-coolsteal"
+
+  # === Бутылочки опыта (CustomItems) ===
+  "опыт": "experience_bottle"
+  "опыт 15": "customitems:ci-key:15-levels"
+  "бутылочка с 15 ур опыта": "customitems:ci-key:15-levels"
+  "бутылек с 15 ур опыта": "customitems:ci-key:15-levels"
+  "опыт 30": "customitems:ci-key:30-levels"
+  "бутылочка с 30 ур опыта": "customitems:ci-key:30-levels"
+  "бутылек с 30 ур опыта": "customitems:ci-key:30-levels"
+  "опыт 50": "customitems:ci-key:50-levels"
+  "бутылочка с 50 ур опыта": "customitems:ci-key:50-levels"
+  "бутылек с 50 ур опыта": "customitems:ci-key:50-levels"
+  "опыт 100": "customitems:ci-key:100-levels"
+  "бутылочка с 100 ур опыта": "customitems:ci-key:100-levels"
+  "бутылек с 100 ур опыта": "customitems:ci-key:100-levels"
+  "опыт 150": "customitems:ci-key:150-levels"
+  "бутылек с 150 ур опыта": "customitems:ci-key:150-levels"
+  "опыт 250": "customitems:ci-key:250-levels"
+  "бутылек с 250 ур опыта": "customitems:ci-key:250-levels"
+  "опыт 500": "customitems:ci-key:500-levels"
+  "бутылек с 500 ур опыта": "customitems:ci-key:500-levels"
+
+  # === Сферы и талисманы ===
+  "сфера": "player_head,name_contains:сфера"
+  "осколок сферы": "customitems:ci-key:fragment"
+  "сфера флеша": "player_head,name_contains:флеша"
+  "сфера цербера": "player_head,name_contains:цербера"
+  "сфера бессмертия": "player_head,name_contains:бессмертия"
+  "сфера стингера": "player_head,name_contains:стингер"
+  "сфера этернити": "player_head,name_contains:этернити"
+  "талисман": "totem_of_undying,name_contains:талисман"
+  "тотем": "totem_of_undying"
+  "талисман инфинити": "totem_of_undying,name_contains:ɪɴғɪɴɪᴛʏ"
+  "талисман infinity": "totem_of_undying,name_contains:ɪɴғɪɴɪᴛʏ"
+  "талисман этернити": "totem_of_undying,name_contains:ᴇᴛᴇʀɴɪᴛʏ"
+  "талисман eternity": "totem_of_undying,name_contains:ᴇᴛᴇʀɴɪᴛʏ"
+  "талисман стингер": "totem_of_undying,name_contains:sᴛɪɴɢᴇʀ"
+  "талисман stinger": "totem_of_undying,name_contains:sᴛɪɴɢᴇʀ"
+  "талисман сатиры": "totem_of_undying,name_contains:сатир"
+
+  # === Уникальные предметы и ивенты ===
+  "осколочное яйцо": "customitems:ci-key:egg-fragment"
+  "осколочное яйцо энда": "customitems:ci-key:egg-fragment-end"
+  "осколочное эндер яйцо": "customitems:ci-key:egg-fragment-end"
+  "загадочное яйцо": "customitems:ci-key:mythical-egg-*"
+  "загадочный спавнер": "customitems:ci-key:mythical-spawner-*"
+  "ножницы садовода": "customitems:ci-key:meadow-shears-*"
+  "отмычка": "customitems:ci-key:*-picklock"
+  "универсальный ключ": "customitems:ci-key:unique-key"
+  "особый компас": "customitems:ci-key:special-compass"
+  "боевой фрагмент": "customitems:ci-key:battle-fragment"
+  "яйцо дракона": "dragon_egg"
+
+  # === Хранитель опыта ===
+  "охотник": "customitems:ci-key:hunter"
+  "снеговик": "customitems:ci-key:snowman"
+  "иллюминатор": "customitems:ci-key:illuminator"
+  "эндермен": "customitems:ci-key:enderman"
+  "антифантом": "customitems:ci-key:anti-phantom"
+  "телекинез": "customitems:ci-key:telekinesis"
+  "гравитация": "customitems:ci-key:gravity"
+  "вампиризм": "customitems:ci-key:lifesteal"
+  "справедливость": "customitems:ci-key:justice"
+  "артефакт": "customitems:ci-key:artifact"
+  "взрывоустойчивость хранитель": "customitems:ci-key:blast-resistance"
+
+  # === Донатные предметы и уникальное снаряжение ===
+  "шлем солнца": "customitems:ci-key:helm-of-sun"
+  "ботинки солнца": "customitems:ci-key:boots-of-sun"
+  "броневая элитра": "customitems:ci-key:armor-elytra"
+  "нерушимые элитры": "customitems:ci-key:unbreakable-elytra"
+  "меч цербера": "customitems:ci-key:cerber-sword"
+  "мечта шахтера": "customitems:ci-key:miners-dream"
+  "нерушимая мечта шахтера": "customitems:ci-key:unbreakable-miners-dream"
+  "выгодный фарм": "customitems:ci-key:profit-farm*"
+  "лопата с автоплавкой": "customitems:ci-key:smelter-shovel"
+  "громовержец": "customitems:ci-key:thunderer"
+  "мечта вупсеня": "customitems:ci-key:vupsens-dream"
+  "дырявая кирка": "customitems:ci-key:shitty-pickaxe"
+
+  "шлем инфинити": "customitems:ci-key:infinity-helmet"
+  "шлем infinity": "customitems:ci-key:infinity-helmet"
+  "нагрудник инфинити": "customitems:ci-key:infinity-chestplate"
+  "нагрудник infinity": "customitems:ci-key:infinity-chestplate"
+  "поножи инфинити": "customitems:ci-key:infinity-leggins"
+  "штаны инфинити": "customitems:ci-key:infinity-leggins"
+  "ботинки инфинити": "customitems:ci-key:infinity-boots"
+  "ботинки infinity": "customitems:ci-key:infinity-boots"
+  "меч инфинити": "customitems:ci-key:infinity-sword"
+  "кирка инфинити": "customitems:ci-key:infinity-pickaxe"
+  "топор инфинити": "customitems:ci-key:infinity-axe"
+
+  "шлем этернити": "customitems:ci-key:eternity-helmet"
+  "нагрудник этернити": "customitems:ci-key:eternity-chestplate"
+  "штаны этернити": "customitems:ci-key:eternity-leggins"
+  "ботинки этернити": "customitems:ci-key:eternity-boots"
+  "меч этернити": "customitems:ci-key:eternity-sword"
+  "меч eternity": "customitems:ci-key:eternity-sword"
+  "кирка этернити": "customitems:ci-key:eternity-pickaxe"
+  "кирка eternity": "customitems:ci-key:eternity-pickaxe"
+  "топор этернити": "customitems:ci-key:eternity-axe"
+
+  "шлем стингер": "customitems:ci-key:stinger-helmet"
+  "нагрудник стингер": "customitems:ci-key:stinger-chestplate"
+  "штаны стингер": "customitems:ci-key:stinger-leggins"
+  "ботинки стингер": "customitems:ci-key:stinger-boots"
+  "меч стингер": "customitems:ci-key:stinger-sword"
+  "кирка стингер": "customitems:ci-key:stinger-pickaxe"
+
+  # === Рюкзаки ===
+  "рюкзак": "customitems:ci-key:backpack-*"
+  "рюкзак 1 уровень": "customitems:ci-key:backpack-1"
+  "рюкзак мини": "customitems:ci-key:backpack-1"
+  "рюкзак 2 уровень": "customitems:ci-key:backpack-2"
+  "рюкзак нормальный": "customitems:ci-key:backpack-2"
+  "рюкзак 3 уровень": "customitems:ci-key:backpack-3"
+  "рюкзак большой": "customitems:ci-key:backpack-3"
+  "рюкзак 4 уровень": "customitems:ci-key:backpack-4"
+  "рюкзак огромный": "customitems:ci-key:backpack-4"
+  "рюкзак инфинити": "customitems:ci-key:backpack-5"
+  "рюкзак infinity": "customitems:ci-key:backpack-5"
+
+  # === Кастомные зачарования (CustomEnchants) ===
+  "фильтр": "filter"
+  "книга фильтр": "filter,enchanted_book"
+  "зачарование фильтр": "filter"
+  "посев": "crops"
+  "книга посев": "crops,enchanted_book"
+  "зачарование посев": "crops"
+  "деликатный": "delicate"
+  "книга деликатный": "delicate,enchanted_book"
+  "зачарование деликатный": "delicate"
+  "неразрушимость": "unbreaking"
+  "книга неразрушимость": "unbreaking,enchanted_book"
+  "зачарование неразрушимость": "unbreaking"
+  "опытный": "experienced"
+  "книга опытный": "experienced,enchanted_book"
+  "зачарование опытный": "experienced"
+  "критический": "critical"
+  "книга критический": "critical,enchanted_book"
+  "зачарование критический": "critical"
+  "бур": "drill"
+  "книга бур": "drill,enchanted_book"
+  "зачарование бур": "drill"
+  "двойной бур": "twindrill"
+  "мегабур": "megadrill"
+  "автоплавка": "smelter"
+  "книга автоплавка": "smelter,enchanted_book"
+  "зачарование автоплавка": "smelter"
+  "лаваход": "lavawalker"
+  "книга лаваход": "lavawalker,enchanted_book"
+  "зачарование лаваход": "lavawalker"
+  "разрушитель": "destroyer"
+  "книга разрушитель": "destroyer,enchanted_book"
+  "зачарование разрушитель": "destroyer"
+  "магнетизм": "magnetism"
+  "книга магнетизм": "magnetism,enchanted_book"
+  "зачарование магнетизм": "magnetism"
+  "фермер": "farmer"
+  "книга фермер": "farmer,enchanted_book"
+  "зачарование фермер": "farmer"
+  "дровосек": "lumberjack"
+  "книга дровосек": "lumberjack,enchanted_book"
+  "зачарование дровосек": "lumberjack"
+  "самонаводка": "aimbot"
+  "книга самонаводка": "aimbot,enchanted_book"
+  "зачарование самонаводка": "aimbot"
+  "зачарование оглушение": "stun"
+  "книга оглушение": "stun,enchanted_book"
+  "хавел": "havel"
+  "книга хавел": "havel,enchanted_book"
+  "зачарование охотник": "hunter"
+  "книга охотник": "hunter,enchanted_book"
+
+  # === Ванильные зачарования ===
+  "защита": "protection"
+  "книга защита": "protection,enchanted_book"
+  "зачарование защита": "protection"
+  "огнеупорность": "fire_protection"
+  "книга огнеупорность": "fire_protection,enchanted_book"
+  "невесомость": "feather_falling"
+  "книга невесомость": "feather_falling,enchanted_book"
+  "взрывоустойчивость": "blast_protection"
+  "книга взрывоустойчивость": "blast_protection,enchanted_book"
+  "защита от снарядов": "projectile_protection"
+  "книга защита от снарядов": "projectile_protection,enchanted_book"
+  "подводное дыхание": "respiration"
+  "книга подводное дыхание": "respiration,enchanted_book"
+  "подводник": "aqua_affinity"
+  "книга подводник": "aqua_affinity,enchanted_book"
+  "шипы": "thorns"
+  "книга шипы": "thorns,enchanted_book"
+  "подводная ходьба": "depth_strider"
+  "книга подводная ходьба": "depth_strider,enchanted_book"
+  "ледоход": "frost_walker"
+  "книга ледоход": "frost_walker,enchanted_book"
+  "проклятие несъемности": "binding_curse"
+  "острота": "sharpness"
+  "книга острота": "sharpness,enchanted_book"
+  "небесная кара": "smite"
+  "книга небесная кара": "smite,enchanted_book"
+  "бич членистоногих": "bane_of_arthropods"
+  "отдача": "knockback"
+  "книга отдача": "knockback,enchanted_book"
+  "заговор огня": "fire_aspect"
+  "книга заговор огня": "fire_aspect,enchanted_book"
+  "добыча": "looting"
+  "книга добыча": "looting,enchanted_book"
+  "разящий клинок": "sweeping"
+  "эффективность": "efficiency"
+  "книга эффективность": "efficiency,enchanted_book"
+  "шелковое касание": "silk_touch"
+  "книга шелковое касание": "silk_touch,enchanted_book"
+  "прочность": "unbreaking"
+  "книга прочность": "unbreaking,enchanted_book"
+  "удача": "fortune"
+  "книга удача": "fortune,enchanted_book"
+  "сила": "power"
+  "книга сила": "power,enchanted_book"
+  "откидывание": "punch"
+  "воспламенение": "flame"
+  "бесконечность": "infinity"
+  "книга бесконечность": "infinity,enchanted_book"
+  "везучий рыбак": "luck_of_the_sea"
+  "приманка": "lure"
+  "верность": "loyalty"
+  "книга верность": "loyalty,enchanted_book"
+  "пронзание": "impaling"
+  "тягун": "riptide"
+  "книга тягун": "riptide,enchanted_book"
+  "громовержец зачарование": "channeling"
+  "починка": "mending"
+  "книга починка": "mending,enchanted_book"
+  "зачарование починка": "mending"
+  "проклятие утраты": "vanishing_curse"
+  "тройной выстрел": "multishot"
+  "быстрая перезарядка": "quick_charge"
+  "пронзающая стрела": "piercing"
+  "скорость души": "soul_speed"
+  "книга скорость души": "soul_speed,enchanted_book"
+
+  # === Зелья (обычные + кастомные) ===
+  "невидимость": "invisibility"
+  "инвиз": "invisibility"
+  "зелье невидимости": "potion:invisibility"
+  "скорость": "potion:speed"
+  "зелье скорости": "potion:speed"
+  "улучшенное зелье скорости": "customitems:ci-key:better-speed*"
+  "скорость 3": "customitems:ci-key:better-speed3-potion"
+  "замедление": "potion:slow"
+  "зелье замедления": "potion:slow"
+  "прыгучесть": "potion:jump"
+  "зелье прыгучести": "potion:jump"
+  "прыгучесть 3": "customitems:ci-key:jump-boost-3"
+  "зелье силы": "potion:increase_damage"
+  "сила 3": "customitems:ci-key:better-strength3-potion"
+  "зелье силы 3": "customitems:ci-key:better-strength3-potion"
+  "улучшенное зелье силы": "customitems:ci-key:better-strength*"
+  "исцеление": "potion:heal"
+  "зелье исцеления": "potion:heal"
+  "моментальный урон": "potion:harm"
+  "регенерация": "potion:regeneration"
+  "зелье регенерации": "potion:regeneration"
+  "огнестойкость": "potion:fire_resistance"
+  "зелье огнестойкости": "potion:fire_resistance"
+  "зелье подводного дыхания": "potion:water_breathing"
+  "сопротивление": "potion:damage_resistance"
+  "зелье сопротивления": "potion:damage_resistance"
+  "отравление": "potion:poison"
+  "зелье отравления": "potion:poison"
+  "слабость": "potion:weakness"
+  "зелье слабости": "potion:weakness"
+  "плавное падение": "potion:slow_falling"
+  "зелье плавного падения": "potion:slow_falling"
+  "зелье победителя": "customitems:ci-key:winner-potion"
+  "зелье черепашьей мощи": "customitems:ci-key:turtle"

@@ -1,33 +1,25 @@
 package org.by1337.bauction.datafix.db.mysql;
 
+import me.wyne.connection.api.ConnectionProvider;
 import org.by1337.bauction.Main;
 import org.by1337.bauction.util.config.ConfigUtil;
 import org.by1337.blib.configuration.YamlConfig;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.Statement;
 
 public class MySqlDBUpdater2 {
     public void update() {
         YamlConfig cfg = ConfigUtil.load("dbCfg.yml");
+        if (cfg.getAsString("db-type", "connectionsource").equalsIgnoreCase("file")) return;
 
-        if (!cfg.getAsString("db-type").equals("mysql")) return;
+        ConnectionProvider provider = Main.resolveConnectionProvider();
+        if (provider == null || !provider.isActive()) return;
 
-        Main.getMessage().log("detected deprecated mysql db");
+        Main.getMessage().log("detected deprecated sql db schema (v2), migrating via ConnectionSource");
 
-
-        try (Connection connection = DriverManager.getConnection(
-                "jdbc:mysql://" +
-                        cfg.getAsString("mysql-settings.host") + ":" +
-                        cfg.getAsString("mysql-settings.port") + "/" +
-                        cfg.getAsString("mysql-settings.db-name") + "?useUnicode=true&characterEncoding=utf8&autoReconnect=true",
-                cfg.getAsString("mysql-settings.user"),
-                cfg.getAsString("mysql-settings.password")
-        );
-             Statement statement = connection.createStatement()
-        ) {
-
+        try (Connection connection = provider.getConnectionPool().getConnection();
+             Statement statement = connection.createStatement()) {
             try {
                 statement.executeUpdate("ALTER TABLE sell_items ADD COLUMN compressed BOOLEAN DEFAULT false");
             } catch (Throwable ignore) {
@@ -36,10 +28,11 @@ public class MySqlDBUpdater2 {
                 statement.executeUpdate("ALTER TABLE unsold_items ADD COLUMN compressed BOOLEAN DEFAULT false");
             } catch (Throwable ignore) {
             }
-
-
+            if (!connection.getAutoCommit()) {
+                connection.commit();
+            }
         } catch (Exception e) {
-            Main.getMessage().error("failed to update mysql db", e);
+            Main.getMessage().error("failed to update sql db via ConnectionSource", e);
         }
     }
 }

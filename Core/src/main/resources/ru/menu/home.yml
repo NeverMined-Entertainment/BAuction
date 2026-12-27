@@ -1,4 +1,4 @@
-menu_title: "&7Аукцион ({current_page}/{max_page})"
+menu_title: "&0Аукцион ({current_page}/{max_page})"
 size: 54
 type: CHEST
 provider: home
@@ -7,103 +7,125 @@ id: home
 items-slots:
   - 0-44
 
-
 if-shulker:
   lore:
-    - '&#5AD9FB&n▌&r &fНажмите &#5AD9FBШифт + Пкм'
-    - '&#5AD9FB▌&r &fчтобы посмотреть содержимое шалкера'
-    - '&r '
+    - ''
+    - ' &#00D8FF&l&n▍&#D5DBDC Нажмите &#00D8FFShift + ПКМ'
+    - ' &#00D8FF&l▍&#D5DBDC чтобы посмотреть содержимое шалкера'
   shift_right_click_commands:
     - '[OPEN_MENU] viewShulker'
 
 if-admin:
   lore:
-    - '&#5AD9FB&n▌&r &fНажмите &#5AD9FBскм'
-    - '&#5AD9FB▌&r &fчтобы &cудалить&f этот предмет'
-    - '&r '
-  middle_click_commands:
-    - '[REMOVE_SELL_ITEM]'
-# Когда продаваемый предмет один
+    - ''
+    - ' &#FF2222▶ &#D5DBDCНажмите &#FF2222F&#D5DBDC, чтобы удалить предмет'
+  swap_offhand_click_commands:
+    - '[ADMIN_DELETE_PROMPT]'
 
+# Когда продаваемый предмет один
 selling-item-one:
   lore:
-    - '&r '
-    - '&#5AD9FB&n▌&r &fПродавец: &#5AD9FB{seller_name}'
-    - '&#5AD9FB&n▌&r &fЦена: &#5AD9FB{price_format}'
-    - '&#5AD9FB▌&r &fИстекает: &#5AD9FB{expires}'
-    - '&r '
+    - ''
+    - ' &#00D8FF&l&n▍&#D5DBDC Категория:&#00D8FF {item_categories}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Продавец:&#00D8FF {seller_name}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Истекает через:&#00D8FF {expires}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Цена:&#00D8FF {price_currency}'
+    - ' &#00D8FF&l▍&#D5DBDC Цена за 1 ед.:&#00D8FF {price_for_one_currency}'
+    - ''
+    - ' &#00D8FF▶ &#D5DBDCНажмите ЛКМ, чтобы купить полностью'
   left_click_commands:
-    - '[OPEN_MENU] confirmBuyItem'
+    - '[OPEN_CONFIRM_OR_BARRIER]'
+  right_click_commands:
+    - '[OPEN_CONFIRM_OR_BARRIER]'
   shift_left_click_commands:
-    - '[BUY_ITEM_FULL]'
+    - '[OPEN_CONFIRM_OR_BARRIER]'
+  middle_click_commands:
+    - '[FIND_ANALOGS]'
+  drop_click_commands:
+    - '[FIND_ANALOGS]'
 
-
-# Когда игрок owner предмета
+# Когда игрок владелец предмета
 take-item:
   lore:
-    - '&r '
-    - '&#5AD9FB&n▌&r &fПродавец: &#5AD9FB{seller_name}'
-    - '&#5AD9FB&n▌&r &fЦена: &#5AD9FB{price_format}'
-    - '&#5AD9FB&n▌&r &fИстекает: &#5AD9FB{expires}'
-    - '&#5AD9FB▌&r &fПродажа по штучно: &#5AD9FB{sale_by_the_piece_format}'
-    - '&r '
-    - '&#5AD9FB▌&r &fЧтобы снять с продажи нажмите &#5AD9FBлкм'
+    - ''
+    - ' &#00D8FF&l&n▍&#D5DBDC Категория:&#00D8FF {item_categories}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Продавец:&#00D8FF {seller_name}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Истекает через:&#00D8FF {expires}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Цена:&#00D8FF {price_currency}'
+    - ' &#00D8FF&l▍&#D5DBDC Цена за 1 ед.:&#00D8FF {price_for_one_currency}'
+    - ''
+    - ' &#00D8FF▶ &#D5DBDCНажмите, чтобы снять с продажи'
   left_click_commands:
-    - '[TAKE_ITEM]'
+    - '[OPEN_REMOVE_OR_TAKE]'
+  right_click_commands:
+    - '[OPEN_REMOVE_OR_TAKE]'
   shift_left_click_commands:
-    - '[TAKE_ITEM]'
+    - '[OPEN_REMOVE_OR_TAKE]'
 
 # Когда продаваемый предмет не один и его можно купить поштучно
 selling-item:
   lore:
-    - '&r '
-    - '&#5AD9FB&n▌&r &fПродавец: &#5AD9FB{seller_name}'
-    - '&#5AD9FB&n▌&r &fЦена: &#5AD9FB{price_format}'
-    - '&#5AD9FB&n▌&r &fЦена за штуку &#5AD9FB{price_for_one_format}'
-    - '&#5AD9FB▌&r &fИстекает: &#5AD9FB{expires}'
-    - '&r '
-    - '&#5AD9FB&n▌&r &fЧтобы купить всё нажмите &#5AD9FBлкм'
-    - '&#5AD9FB▌&r &fДля покупки поштучно нажмите &#5AD9FBпкм'
+    - ''
+    - ' &#00D8FF&l&n▍&#D5DBDC Категория:&#00D8FF {item_categories}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Продавец:&#00D8FF {seller_name}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Истекает через:&#00D8FF {expires}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Цена:&#00D8FF {price_currency}'
+    - ' &#00D8FF&l▍&#D5DBDC Цена за 1 ед.:&#00D8FF {price_for_one_currency}'
+    - ''
+    - ' &#00D8FF▶ &#D5DBDCНажмите ЛКМ, чтобы купить полностью'
+    - ' &#00D8FF▶ &#D5DBDCНажмите ПКМ, чтобы купить поштучно'
   left_click_commands:
-    - '[OPEN_MENU] confirmBuyItem'
+    - '[OPEN_CONFIRM_OR_BARRIER]'
   shift_left_click_commands:
-    - '[BUY_ITEM_FULL]'
+    - '[OPEN_CONFIRM_OR_BARRIER]'
   right_click_commands:
-    - '[OPEN_MENU] buyCount'
+    - '[OPEN_COUNT_OR_BARRIER]'
+  middle_click_commands:
+    - '[FIND_ANALOGS]'
+  drop_click_commands:
+    - '[FIND_ANALOGS]'
 
 # Когда продаваемый предмет не один и его нельзя купить поштучно
 selling-item-only-full:
   lore:
-    - '&r '
-    - '&#5AD9FB&n▌&r &fПродавец: &#5AD9FB{seller_name}'
-    - '&#5AD9FB&n▌&r &fЦена: &#5AD9FB{price_format}'
-    - '&#5AD9FB▌&r &fИстекает: &#5AD9FB{expires}'
-    - '&r '
-    - '&#5AD9FB&n▌&r &fПродавец &#ABF0FAограничил &fуказание'
-    - '&#5AD9FB&n▌&r &fколичества товара при покупке.'
-    - '&#5AD9FB▌&r &#ABF0FAКупить можно только полностью'
+    - ''
+    - ' &#00D8FF&l&n▍&#D5DBDC Категория:&#00D8FF {item_categories}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Продавец:&#00D8FF {seller_name}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Истекает через:&#00D8FF {expires}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Цена:&#00D8FF {price_currency}'
+    - ' &#00D8FF&l▍&#D5DBDC Цена за 1 ед.:&#00D8FF {price_for_one_currency}'
+    - ''
+    - ' &#00D8FF● &#D5DBDCДанный товар можно'
+    - ' &0.&#D5DBDC  купить &#00D8FFтолько полностью&#D5DBDC.'
+    - ''
+    - ' &#00D8FF▶ &#D5DBDCНажмите ЛКМ, чтобы купить полностью'
   left_click_commands:
-    - '[OPEN_MENU] confirmBuyItem'
+    - '[OPEN_CONFIRM_OR_BARRIER]'
   right_click_commands:
-    - '[OPEN_MENU] confirmBuyItem'
+    - '[OPEN_CONFIRM_OR_BARRIER]'
   shift_left_click_commands:
-    - '[BUY_ITEM_FULL]'
+    - '[OPEN_CONFIRM_OR_BARRIER]'
   shift_right_click_commands:
-    - '[BUY_ITEM_FULL]'
+    - '[OPEN_CONFIRM_OR_BARRIER]'
+  middle_click_commands:
+    - '[FIND_ANALOGS]'
+  drop_click_commands:
+    - '[FIND_ANALOGS]'
 
 items:
   selling-item:
     material: ENDER_CHEST
     slot: 45
     amount: 1
-    display_name: "&bАктивные товары на продаже"
+    display_name: "&#00D8FF ❏ Товары на продаже ❏"
     lore:
-      - '&r'
-      - '&r  &7Кликните, чтобы посмотреть'
-      - '&r  &7список ваших предметов,'
-      - '&r  &7находящихся на продаже'
-      - '&r'
-      - '&7* &6Товаров на продаже &b{selling_item_count}'
+      - ''
+      - ' &#00D8FF&l&n▍&#D5DBDC В этом разделе можно узнать,'
+      - ' &#00D8FF&l▍&#D5DBDC какие товары &#00D8FFсейчас на продаже&f.'
+      - ''
+      - '   &6Товаров на продаже:&#00D8FF {selling_item_count}'
+      - ''
+      - ' &#00D8FF▶ &#D5DBDCНажмите, чтобы открыть'
     click_commands:
       - '[OPEN_MENU] itemsForSale'
 
@@ -111,39 +133,63 @@ items:
     material: CHEST
     slot: 46
     amount: 1
-    display_name: "&bНе проданные предметы"
+    display_name: "&#00D8FF ❏ Просроченные товары ❏"
     lore:
-      - '&r'
-      - '&r  &7Кликните, чтобы посмотреть'
-      - '&r  &7список ваших предметов,'
-      - '&r  &7которые не были проданы'
-      - '&r'
-      - '&7* &6Не проданных предметов &b{not_sold_item_count}'
+      - ''
+      - ' &#00D8FF&l&n▍&#D5DBDC В этом разделе можно узнать,'
+      - ' &#00D8FF&l&n▍&#D5DBDC какие ваши товары больше'
+      - ' &#00D8FF&l▍&#00D8FF не продаются &#D5DBDCна аукционе.'
+      - ''
+      - '   &6Неактивных предметов:&#00D8FF {not_sold_item_count}'
+      - ''
+      - ' &#00D8FF▶ &#D5DBDCНажмите, чтобы открыть'
     click_commands:
       - '[OPEN_MENU] unsoldItems'
+
   update-menu:
     material: EMERALD
     slot: 47
     amount: 1
-    display_name: "&bОбновить аукцион"
+    display_name: "&#00D8FF⇵ &#D5DBDCОбновить аукцион"
     lore: [ ]
     click_commands:
-      - '[REFRESH]'
+      - '[REFRESH_AUCTION]'
 
   previous-page:
-    material: ARROW
+    material: GRAY_DYE
     slot: 48
     amount: 1
-    display_name: "&b<- Предыдущая страница"
+    display_name: "&#00D8FF◀ Предыдущая страница"
     lore: [ ]
     click_commands:
       - '[PREVIOUS_PAGE]'
 
+  switch-mode:
+    material: NETHER_STAR
+    slot: 49
+    amount: 1
+    display_name: "&#00D8FF Помощь по аукциону"
+    lore:
+      - ''
+      - ' &f&m                                      &f '
+      - ''
+      - ' &#9CF9FF              Аукцион'
+      - ''
+      - ' &#D5DBDC Вы выставляете свои вещи,'
+      - ' &#D5DBDC а другие игроки режима'
+      - ' &#D5DBDC покупают их у вас.'
+      - ''
+      - ' &f&m                                      &f '
+      - ''
+      - ' &#00D8FF▶ &#D5DBDCНажмите, чтобы выбрать режим: &#00D8FFСтавки'
+    click_commands:
+      - '[SWITCH_TO_BIDS]'
+
   next-page:
-    material: ARROW
+    material: LIME_DYE
     slot: 50
     amount: 1
-    display_name: "&bСледующая страница ->"
+    display_name: "&6Следующая страница ▶"
     lore: [ ]
     click_commands:
       - '[NEXT_PAGE]'
@@ -152,27 +198,40 @@ items:
     material: PAPER
     slot: 51
     amount: 1
-    display_name: "&bКак продать товар"
+    display_name: "&#00D8FF Помощь по системе аукциона:"
     lore:
-      - '&r'
-      - '&r &7Чтобы выставлять предметы на продажу,'
-      - '&r &7нужно просто написать команду:'
-      - '&r &6/ah sell <цена>'
-      - '&r'
-      - '&r &7Если Вы хотите выставить предметы'
-      - '&r &7без поштучной возможности покупки:'
-      - '&r &6/ah sell <цена> full'
-      - '&r'
-      - '&r &7Чтобы найти нужный товар,'
-      - '&r &7пропишите команду:'
-      - '&r &6/ah search <название предмета>'
-      - '&r'
+      - ''
+      - ' &#00D8FF&l&n▍'
+      - ' &#00D8FF&l&n▍&#D5DBDC Чтобы выставлять предметы на продажу,'
+      - ' &#00D8FF&l&n▍&#D5DBDC нужно просто написать команду:'
+      - ' &#00D8FF&l&n▍&#00D8FF /ah sell <цена>'
+      - ' &#00D8FF&l&n▍'
+      - ' &#00D8FF&l&n▍&#D5DBDC Если вы хотите выставить предметы'
+      - ' &#00D8FF&l&n▍&#D5DBDC без поштучной возможности покупки:'
+      - ' &#00D8FF&l&n▍&#00D8FF /ah sell <цена> full'
+      - ' &#00D8FF&l&n▍'
+      - ' &#00D8FF&l&n▍&#D5DBDC Чтобы выставить товар на ставки:'
+      - ' &#00D8FF&l&n▍&#00D8FF /ah sell <цена> <шаг> [время]'
+      - ' &#00D8FF&l&n▍'
+      - ' &#00D8FF&l&n▍&#D5DBDC Чтобы найти нужный предмет'
+      - ' &#00D8FF&l&n▍&#D5DBDC по названию, пропишите команду:'
+      - ' &#00D8FF&l&n▍&#00D8FF /ah search <название>'
+      - ' &#00D8FF&l&n▍'
+      - ' &#00D8FF&l&n▍&#D5DBDC Чтобы найти все товары игрока,'
+      - ' &#00D8FF&l&n▍&#D5DBDC пропишите команду:'
+      - ' &#00D8FF&l&n▍&#00D8FF /ah player <никнейм>'
+      - ' &#00D8FF&l&n▍'
+      - ' &#00D8FF&l&n▍&#D5DBDC Чтобы переключить звуковые'
+      - ' &#00D8FF&l&n▍&#D5DBDC уведомления, пропишите команду:'
+      - ' &#00D8FF&l&n▍&#00D8FF /ah sound'
+      - ' &#00D8FF&l▍'
+      - ''
 
   sorting:
     material: HOPPER
     slot: 52
     amount: 1
-    display_name: "&bСортировка"
+    display_name: "&#00D8FF Сортировка"
     lore:
       - '{sorting}'
     left_click_commands:
@@ -184,7 +243,7 @@ items:
     material: CHEST_MINECART
     slot: 53
     amount: 1
-    display_name: "&bКатегории предметов"
+    display_name: "&#00D8FF Категории предметов"
     lore:
       - '{categories}'
     left_click_commands:

@@ -45,6 +45,7 @@ public class SelectCountMenu extends Menu implements ItemHolder {
                     registerPlaceholders(sellItem);
                     registerPlaceholder("{count}", () -> count);
                     registerPlaceholder("{price_count}", () -> NumberUtil.format(sellItem.getPriceForOne() * count));
+                    registerPlaceholder("{price_count_format}", () -> NumberUtil.formatPrice(sellItem.getPriceForOne() * count));
                 }
             }
         }

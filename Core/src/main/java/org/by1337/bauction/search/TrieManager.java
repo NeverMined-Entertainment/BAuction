@@ -15,26 +15,29 @@ public class TrieManager {
         load(plugin, assetsManager);
     }
 
-
     public void load(Plugin plugin, AssetsManager assetsManager) {
         trie = new Trie();
-        YamlContext context;
-        File file;
+        ItemNameUtil.reload(plugin);
 
-        file = new File(plugin.getDataFolder().getPath() + "/tagUtil.yml");
+        File file = new File(plugin.getDataFolder().getPath() + "/tagUtil.yml");
         if (!file.exists()) {
             plugin.saveResource("tagUtil.yml", true);
         }
-        context = new YamlContext(YamlConfiguration.loadConfiguration(file));
-
+        YamlContext context = new YamlContext(YamlConfiguration.loadConfiguration(file));
         Map<String, String> map = context.getMap("translate", String.class);
 
         for (Map.Entry<String, String> entry : map.entrySet()) {
-            trie.insert(entry.getKey(), entry.getValue());
+            trie.insert(entry.getKey().toLowerCase(), entry.getValue().toLowerCase());
         }
 
-        for (Map.Entry<String, String> entry : assetsManager.getItemNames().getTranslationTabCompleterStyle().entrySet()) {
-            trie.insert(entry.getValue(), entry.getKey());
+        for (Map.Entry<String, String> entry : ItemNameUtil.getRussianToMaterial().entrySet()) {
+            trie.insert(entry.getKey().toLowerCase(), entry.getValue().toLowerCase());
+        }
+
+        if (assetsManager != null && assetsManager.getItemNames() != null) {
+            for (Map.Entry<String, String> entry : assetsManager.getItemNames().getTranslationTabCompleterStyle().entrySet()) {
+                trie.insert(entry.getValue(), entry.getKey());
+            }
         }
     }
 

@@ -6,7 +6,9 @@ import org.by1337.bauction.api.serialize.SerializableToByteArray;
 import org.by1337.bauction.db.kernel.util.InsertBuilder;
 import org.by1337.blib.BLib;
 import org.by1337.bauction.Main;
+import org.by1337.bauction.hook.lootpool.LootPoolCategoryBridge;
 import org.by1337.bauction.lang.Lang;
+import org.by1337.bauction.util.auction.TagUtil;
 import org.by1337.bauction.serialize.SerializeUtils;
 import org.by1337.bauction.util.id.CUniqueName;
 import org.by1337.bauction.api.util.UniqueName;
@@ -92,6 +94,11 @@ public class UnsoldItem extends Placeholder implements SerializableToByteArray, 
         registerPlaceholder("{item_name}", () -> getItemStack().getItemMeta() != null && getItemStack().getItemMeta().hasDisplayName() ?
                 getItemStack().getItemMeta().getDisplayName() :
                 Lang.getMessage(getItemStack().getType().name().toLowerCase()));
+        registerPlaceholder("{amount}", () -> String.valueOf(getItemStack().getAmount()));
+        registerPlaceholder("{item_categories}", () -> {
+            ItemStack st = getItemStack();
+            return String.join("&f, &#00D8FF", LootPoolCategoryBridge.getItemCategoryDisplayNames(st, TagUtil.getTags(st)));
+        });
     }
 
     public ItemStack getItemStack() {

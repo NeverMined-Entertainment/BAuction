@@ -49,6 +49,8 @@ public class User extends Placeholder implements SerializableToByteArray {
         registerPlaceholder("{nick_name}", () -> String.valueOf(nickName));
         registerPlaceholder("{deal_count}", () -> String.valueOf(dealCount));
         registerPlaceholder("{selling_item_count}", () -> String.valueOf(Main.getStorage().sellItemsCountByUser(uuid)));
+        registerPlaceholder("{bids_item_count}", () -> String.valueOf(Main.getStorage().bidItemsCountByUser(uuid)));
+        registerPlaceholder("{total_item_count}", () -> String.valueOf(Main.getStorage().totalItemsCountByUser(uuid)));
         registerPlaceholder("{not_sold_item_count}", () -> String.valueOf(Main.getStorage().unsoldItemsCountByUser(uuid)));
         registerPlaceholder("{external_slots}", () -> String.valueOf(externalSlots));
         registerPlaceholder("{slots_count}", () -> String.valueOf(Main.getCfg().getMaxSlots() + externalSlots));

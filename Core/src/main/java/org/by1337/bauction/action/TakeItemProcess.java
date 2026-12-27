@@ -1,14 +1,15 @@
 package org.by1337.bauction.action;
 
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.by1337.bauction.Main;
+import org.by1337.bauction.db.event.TakeItemEvent;
 import org.by1337.bauction.db.kernel.SellItem;
 import org.by1337.bauction.db.kernel.User;
-import org.by1337.bauction.db.event.TakeItemEvent;
-
 import org.by1337.bauction.event.Event;
 import org.by1337.bauction.event.EventType;
 import org.by1337.bauction.lang.Lang;
+import org.by1337.bauction.util.common.ItemHoverUtil;
 import org.by1337.bauction.util.player.PlayerUtil;
 import org.by1337.blib.chat.placeholder.BiPlaceholder;
 import org.by1337.blib.chat.placeholder.Placeholder;
@@ -26,9 +27,8 @@ public class TakeItemProcess extends Placeholder {
         this.takingItem = takingItem;
         if (takingItem != null) {
             registerPlaceholder("{buyer_name}", taker::getNickName);
-            registerPlaceholders((SellItem) takingItem);
+            registerPlaceholders(takingItem);
         }
-
     }
 
     public TakeItemProcess(Menu menu) {
@@ -42,7 +42,7 @@ public class TakeItemProcess extends Placeholder {
         }
         registerPlaceholder("{taker_name}", taker::getNickName);
         if (takingItem != null)
-            registerPlaceholders((SellItem) takingItem);
+            registerPlaceholders(takingItem);
     }
 
     public void run() {
@@ -53,8 +53,15 @@ public class TakeItemProcess extends Placeholder {
             Main.getStorage().validateAndRemoveItem(event);
 
             if (event.isValid()) {
-              //  Main.getMessage().sendMsg(player, takingItem.replace(Lang.getMessage("successful_item_retrieval")));
-                PlayerUtil.giveItems(player, takingItem.getItemStack());
+                ItemStack stack = takingItem.getItemStack();
+                stack.setAmount(takingItem.getAmount());
+                String msg = Lang.getMessageOrDefault(
+                        "hover_take_item",
+                        "&#00D4FB▶ &#9AF5FB%item%&f &#9AF5FBx{amount} &fбыл снят с продажи."
+                ).replace("{amount}", String.valueOf(takingItem.getAmount()));
+                ItemHoverUtil.sendHoverItemMessage(player, msg, stack);
+
+                PlayerUtil.giveItems(player, stack);
                 Event event1 = new Event(player, EventType.TAKE_ITEM, new BiPlaceholder(taker, takingItem));
                 Main.getEventManager().onEvent(event1);
             } else {
@@ -66,4 +73,3 @@ public class TakeItemProcess extends Placeholder {
         menu.refresh();
     }
 }
-
