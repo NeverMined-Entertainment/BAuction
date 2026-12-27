@@ -1,51 +1,113 @@
 version: 12 # НЕ МЕНЯТЬ
-# список бустов
-boosts: # it's list
-  - name: donat-1 # имя (может быть любым)
-    permission: 'auc.boost.donat1' # (пермишен по которому будет определяться наличие буста)
-    external-slots: 2 # (дополнительные слоты)
-    external-sell-time: '1d' # (дополнительное время продажи)
-    # (ниже следующий буст)
+# список бустов (складываются аддитивно)
+boosts:
+  - name: premium
+    permission: 'premium.auction.extra-slots'
+    external-slots: 2
+    external-sell-time: '0'
+  - name: griefer
+    permission: 'bauc.boost.griefer'
+    external-slots: 1
+    external-sell-time: '0'
+  - name: mustang
+    permission: 'bauc.boost.mustang'
+    external-slots: 1
+    external-sell-time: '0'
+  - name: ghast
+    permission: 'bauc.boost.ghast'
+    external-slots: 1
+    external-sell-time: '0'
+  - name: wither
+    permission: 'bauc.boost.wither'
+    external-slots: 2
+    external-sell-time: '0'
+  - name: kraken
+    permission: 'bauc.boost.kraken'
+    external-slots: 2
+    external-sell-time: '0'
+  - name: dragon
+    permission: 'bauc.boost.dragon'
+    external-slots: 3
+    external-sell-time: '0'
+  - name: stinger
+    permission: 'bauc.boost.stinger'
+    external-slots: 3
+    external-sell-time: '0'
+  - name: eternity
+    permission: 'bauc.boost.eternity'
+    external-slots: 7
+    external-sell-time: '0'
   - name: unlimited-slots
     permission: 'bauc.unlimited.slots'
     external-slots: 999999
     external-sell-time: '0'
 
-  - name: unlimited-sell-time
-    permission: 'bauc.unlimited.sell-time'
-    external-slots: 0
-    external-sell-time: '10y'
-
-lang: 'ru_ru' # Плагин подгружает имена предметов, полный список поддерживаемых языков https://github.com/InventivetalentDev/minecraft-assets/tree/1.16.5/assets/minecraft/lang
-home-menu: 'home' # id меню которое будет открыто командой /ah
+lang: 'ru_ru'
+home-menu: 'home'
+bids-menu: 'bids'
+bids-for-sale-menu: 'bidsForSale'
+remove-item-menu: 'removeItem'
+remove-bid-item-menu: 'removeBidItem'
 player-items-view-menu: 'playerItemsView'
-default-slots: 10
-logging: false # включить ли логирование сделок.
-# Ограничение на размер предмета, если предмет весит больше то его не получится выставить на аукцион
+default-slots: 5
+logging: false
+
 item-max-size: 70000
-# Плагин будет сжимать предмет если он весит больше чем {compress-if-more-than} байтов.
 compress-if-more-than: 30000
-# Если после сжатия предмет влазит в {item-max-size}, то тогда проверяется следующий лимит
-# Нормальный размер предмета с большим количеством хексов менее 10к байтов.
-# Для шалкеров это менее 100к байтов. Но это всё равно очень большие предметы.
 maximum-uncompressed-item-size: 350000
 
 allow-buy-count: true
+sell-only-empty-shulkers: true
 
-# Время жизни офера по умолчанию. Для указания времени можно использовать: 1s1m1h1d1w1mo1y
-default-offer-time: '2d'
+# Символ валюты
+currency-symbol: '¤'
+
+# Включает режим "Ставки" (/ah sell <цена> <шаг> [время])
+enable-bids: true
+bids:
+  min-time-seconds: 300
+  max-time-seconds: 86400
+  default-time-seconds: 86400
+  step-percent: 0.1
+  anti-snipe-threshold-seconds: 5
+  anti-snipe-extend-seconds: 30
+
+# Автовыставление /ah sell auto (привязано к Премиуму)
+auto-sell:
+  enabled: true
+  default-price: 500
+  confirm-timeout-seconds: 30
+  permissions:
+    - 'premium.auction.sell-auto'
+    - 'premium.auction.extra-slots'
+    - 'bauc.sell.auto'
+
+# Интеграция LootPool:
+# 1) В sorting.yml у любой категории можно указать loot-pools: ['pool1', 'pool2']
+# 2) Автоматически подхватывается пул ah-<ключ_категории> (например ah-spheres)
+# 3) Любой пул с префиксом ah-cat-<имя> автоматически становится новой категорией в /ah!
+lootpool:
+  category-prefix: 'ah-cat-'
+  category-names: {}
+
+# Барьеры при покупке
+barriers:
+  no-money-enable: true
+  no-money-name: '&#FF2222▶ &#D5DBDCУ вас &#FF2222нет денег &#D5DBDCна это!'
+  bought-name: '&#FF2222▶ &#D5DBDCЭтот предмет &#FF2222уже купили&#D5DBDC!'
+
+default-offer-time: '12h'
 
 offer-min-price: 10
-offer-max-price: 100000000
+offer-max-price: 1000000000
 
-economy: 'Vault' # Vault | PlayerPoints | BVault (https://github.com/By1337/BVault)
+economy: 'Vault'
 BVault-setting:
   current-bank: vault
 
 remove-expired-items:
-  enable: true # Удалять ли просроченные предметы?
-  time: '2d' # Если да то через сколько
+  enable: true
+  time: '7d'
 
-# здесь необходимо указать теги
 black-list:
   - 'debug_stick'

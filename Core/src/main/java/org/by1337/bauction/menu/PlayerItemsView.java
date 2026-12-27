@@ -43,7 +43,7 @@ public class PlayerItemsView extends HomeMenu {
         lastPage = currentPage;
 
         Main.getStorage().forEachSellItemsByUser(item -> {
-            if (TagUtil.matchesCategory(lastCategory, item)) {
+            if (lastCategory == null || lastCategory.matches(item)) {
                 sellItems.add(item);
             }
         }, uuid);

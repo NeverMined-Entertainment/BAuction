@@ -208,6 +208,18 @@
             <version>3.2.6</version>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>io.github.wyne10</groupId>
+            <artifactId>lootpool-api</artifactId>
+            <version>2.10.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.github.wyne10</groupId>
+            <artifactId>connectionsource-api</artifactId>
+            <version>2.2.0</version>
+            <scope>provided</scope>
+        </dependency>
         <!-- tests -->
         <dependency>
             <groupId>junit</groupId>

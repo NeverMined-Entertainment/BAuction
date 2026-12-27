@@ -2,11 +2,15 @@ package org.by1337.bauction;
 
 import com.google.common.base.Joiner;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import me.wyne.connection.api.CSApi;
+import me.wyne.connection.api.ConnectionProvider;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.by1337.bauction.assets.AssetsManager;
 import org.by1337.bauction.boost.Boost;
@@ -18,6 +22,7 @@ import org.by1337.bauction.config.adapter.AdapterSortingType;
 import org.by1337.bauction.datafix.UpdateManager;
 import org.by1337.bauction.db.kernel.FileDataBase;
 import org.by1337.bauction.db.kernel.MysqlDb;
+import org.by1337.bauction.db.kernel.PlayerPrefs;
 import org.by1337.bauction.event.EventManager;
 import org.by1337.bauction.hook.econ.EconomyHook;
 import org.by1337.bauction.hook.econ.impl.BVaultHook;
@@ -28,6 +33,7 @@ import org.by1337.bauction.logg.FileLogger;
 import org.by1337.bauction.logg.PluginLogger;
 import org.by1337.bauction.menu.*;
 import org.by1337.bauction.placeholder.PlaceholderHook;
+import org.by1337.bauction.search.ItemNameUtil;
 import org.by1337.bauction.search.TrieManager;
 import org.by1337.bauction.util.*;
 import org.by1337.bauction.util.auction.Category;
@@ -87,20 +93,30 @@ public final class Main extends JavaPlugin {
         File menus = new File(getDataFolder(), "menu");
         if (!menus.exists()) {
             menus.mkdirs();
-            saveResource("menu/home.yml", true);
-            saveResource("menu/confirmBuyItem.yml", true);
-            saveResource("menu/confirmBuyCountItem.yml", true);
-            saveResource("menu/selectCount.yml", true);
-            saveResource("menu/itemForSale.yml", true);
-            saveResource("menu/unsoldItems.yml", true);
-            saveResource("menu/playerItemsView.yml", true);
-            saveResource("menu/viewShulkerMenu.yml", true);
+        }
+        for (String res : List.of(
+                "menu/home.yml",
+                "menu/bids.yml",
+                "menu/bidsForSale.yml",
+                "menu/removeItem.yml",
+                "menu/removeBidItem.yml",
+                "menu/confirmBuyItem.yml",
+                "menu/confirmBuyCountItem.yml",
+                "menu/selectCount.yml",
+                "menu/itemForSale.yml",
+                "menu/unsoldItems.yml",
+                "menu/playerItemsView.yml",
+                "menu/viewShulkerMenu.yml"
+        )) {
+            saveIfNotExist(res);
         }
         message = new Message(getLogger());
         pluginLogger = new PluginLogger(new File(getDataFolder(), "pluginLogs"), getLogger());
         metrics = new Metrics(this, 20300);
         BMenuApi.setup(message, this);
         MenuProviderRegistry.register("home", HomeMenu::new);
+        MenuProviderRegistry.register("bids", BidsMenu::new);
+        MenuProviderRegistry.register("bidsForSale", BidsForSaleMenu::new);
         MenuProviderRegistry.register("itemViewer", ItemViewerMenu::new);
         MenuProviderRegistry.register("selectCount", SelectCountMenu::new);
         MenuProviderRegistry.register("itemsForSale", ItemsForSaleMenu::new);
@@ -196,7 +212,10 @@ public final class Main extends JavaPlugin {
             if (fileLogger != null)
                 fileLogger.close();
         });
-        enablePipeline.disable("disable BMenuApi", p -> p.isEnabled("enable BMenuApi"), BMenuApi::disable);
+        enablePipeline.disable("disable BMenuApi", p -> p.isEnabled("enable BMenuApi"), () -> {
+            ActiveMenuTracker.closeAll();
+            BMenuApi.disable();
+        });
         enablePipeline.disable("disable db", p -> p.isEnabled("load db"), () -> {
             try {
                 storage.save();
@@ -242,18 +261,25 @@ public final class Main extends JavaPlugin {
             throw new IllegalStateException("data base already loaded!");
         }
 
-        if (dbCfg.getDbType() == DbCfg.DbType.MYSQL) {
-            ThreadCreator.createThreadWithName("bauc Mysql Db loader", () -> {
+        if (dbCfg.getDbType() == DbCfg.DbType.CONNECTION_SOURCE) {
+            ConnectionProvider provider = resolveConnectionProvider();
+            if (provider == null || !provider.isActive()) {
+                message.error("ConnectionSource provider is unavailable or inactive! Check plugins/ConnectionSource/config.yml.");
+                instance.getServer().getPluginManager().disablePlugin(instance);
+                return;
+            }
+            ThreadCreator.createThreadWithName("bauc ConnectionSource Db loader", () -> {
                 TimeCounter timeCounter = new TimeCounter();
 
                 try {
-                    storage = new MysqlDb(cfg.getCategoryMap(), cfg.getSortingMap(), dbCfg);
+                    storage = new MysqlDb(cfg.getCategoryMap(), cfg.getSortingMap(), dbCfg, provider);
                     storage.load();
-                } catch (IOException | SQLException e) {
-                    message.error("failed to load db!", e);
-                    instance.getServer().getPluginManager().disablePlugin(instance);
+                } catch (SQLException | IOException e) {
+                    message.error("failed to load db via ConnectionSource!", e);
+                    Bukkit.getScheduler().runTask(instance, () -> instance.getServer().getPluginManager().disablePlugin(instance));
+                    return;
                 }
-                message.log(Lang.getMessage("successful_loading"), storage.getSellItemsSize(), timeCounter.getTime());
+                message.log(Lang.getMessage("successful_loading") + " (ConnectionSource)", storage.getSellItemsSize(), timeCounter.getTime());
 
                 getCommand("bauc").setTabCompleter(this::onTabComplete0);
                 getCommand("bauc").setExecutor(this::onCommand0);
@@ -266,12 +292,26 @@ public final class Main extends JavaPlugin {
                     storage.load();
                 } catch (IOException e) {
                     message.error("failed to load db!", e);
-                    instance.getServer().getPluginManager().disablePlugin(instance);
+                    Bukkit.getScheduler().runTask(instance, () -> instance.getServer().getPluginManager().disablePlugin(instance));
+                    return;
                 }
                 message.log(Lang.getMessage("successful_loading"), storage.getSellItemsSize(), timeCounter.getTime());
                 getCommand("bauc").setTabCompleter(this::onTabComplete0);
                 getCommand("bauc").setExecutor(this::onCommand0);
             }).start();
+        }
+    }
+
+    @Nullable
+    public static ConnectionProvider resolveConnectionProvider() {
+        RegisteredServiceProvider<ConnectionProvider> reg = Bukkit.getServicesManager().getRegistration(ConnectionProvider.class);
+        if (reg != null && reg.getProvider() != null) {
+            return reg.getProvider();
+        }
+        try {
+            return CSApi.getProvider();
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 
@@ -335,6 +375,8 @@ public final class Main extends JavaPlugin {
                                 .addSubCommand(new StressCmd("stress"))
                         )
                         .addSubCommand(new AddTagCmd("addTag"))
+                        .addSubCommand(new DeleteItemCmd("deleteItem", false))
+                        .addSubCommand(new DeleteItemCmd("deleteBid", true))
                         .addSubCommand(new OpenCmd("open", menuLoader, cfg.getHomeMenu()))
                         .addSubCommand(new Command<CommandSender>("parse")
                                 .requires(new RequiresPermission<>("bauc.parse"))
@@ -344,10 +386,23 @@ public final class Main extends JavaPlugin {
                 )
                 .addSubCommand(new SellCmd("sell"))
                 .addSubCommand(new SearchCmd("search", menuLoader, cfg.getHomeMenu()))
+                .addSubCommand(new ViewCommand("player", menuLoader, cfg.getPlayerItemsViewMenu()))
                 .addSubCommand(new ViewCommand("view", menuLoader, cfg.getPlayerItemsViewMenu()))
+                .addSubCommand(new SoundCmd("sound"))
+                .addSubCommand(new HistoryCmd("hist"))
+                .addSubCommand(new HistoryCmd("history"))
+                .addSubCommand(new HelpCmd("help"))
                 .executor(((sender, args) -> {
                     if (!(sender instanceof Player player))
                         throw new CommandException(Lang.getMessage("must_be_player"));
+                    PlayerPrefs prefs = storage.getOrCreatePlayerPrefs(player.getUniqueId());
+                    if (cfg.isEnableBids() && PlayerPrefs.MODE_BIDS.equalsIgnoreCase(prefs.getMode())) {
+                        var bidsMenu = menuLoader.getMenu(cfg.getBidsMenu());
+                        if (bidsMenu != null) {
+                            bidsMenu.create(player, null).open();
+                            return;
+                        }
+                    }
                     var menu = menuLoader.getMenu(cfg.getHomeMenu());
                     Objects.requireNonNull(menu, "Menu " + cfg.getHomeMenu() + " not found!");
                     menu.create(player, null).open();
@@ -372,17 +427,11 @@ public final class Main extends JavaPlugin {
     @Nullable
     private List<String> onTabComplete0(@NotNull CommandSender sender, @NotNull org.bukkit.command.Command cmd, @NotNull String alias, @NotNull String[] args) {
         try {
-            if (args[0].equals("search") && sender.hasPermission("bauc.search")) {
-                String last = args[args.length - 1].toLowerCase();
-                if (last.isEmpty()) {
-                    if (args.length > 2){
-                        if (Arrays.stream(args).noneMatch(s -> s.equals(Lang.getMessage("search-type")))){
-                            return Collections.singletonList(Lang.getMessage("search-type"));
-                        }
-                    }
-                    return List.of(Lang.getMessage("start_entering_item_name"));
-                }
-                return trieManager.getTrie().getAllKeysWithPrefix(last);
+            if (args.length >= 2 && args[0].equalsIgnoreCase("search") && sender.hasPermission("bauc.search")) {
+                return ItemNameUtil.getTabCompletions(args);
+            }
+            if (args.length >= 2 && args[0].equalsIgnoreCase("sell") && sender.hasPermission("bauc.sell")) {
+                return SellCmd.getTabCompletions(sender, args);
             }
             return command.getTabCompleter(sender, args);
         } catch (Throwable t) {

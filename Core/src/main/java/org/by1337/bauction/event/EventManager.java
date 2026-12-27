@@ -3,6 +3,7 @@ package org.by1337.bauction.event;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.by1337.bauction.Main;
+import org.by1337.bauction.menu.ActiveMenuTracker;
 import org.by1337.blib.command.Command;
 import org.by1337.blib.command.argument.ArgumentEnumValue;
 import org.by1337.blib.command.argument.ArgumentFloat;
@@ -47,7 +48,7 @@ public class EventManager {
                     Sound s = (Sound) args.getOrThrow("sound", "Use: [SOUND] <sound> <?volume> <?pitch>");
                     float volume = (float) args.getOrDefault("volume", 1f);
                     float pitch = (float) args.getOrDefault("pitch", 1f);
-                    Main.getMessage().sendSound(event.getPlayer(), s, volume, pitch);
+                    ActiveMenuTracker.playSoundIfEnabled(event.getPlayer(), s, volume, pitch);
                 })).addSubCommand(new Command<Event>("[MESSAGE]")
                 .argument(new ArgumentStrings<>("message"))
                 .executor((event, args) -> {

@@ -1,43 +1,61 @@
-menu_title: "&7Просроченные предметы ({current_page}/{max_page}):"
+menu_title: "&0Просроченные товары ({current_page}/{max_page})"
 size: 54
 type: CHEST
-
 provider: unsoldItems
 id: unsoldItems
 
 items-slots:
   - 0-44
 
-
 item:
   lore:
-    - '&r '
-    - '&#5AD9FB&n▌&r &fУдаление: &#5AD9FB{delete_via}'
-    - '&#5AD9FB▌&r &fПросрочен: &#5AD9FB{expired}'
-    - '&r '
-    - '&#5AD9FB▌&r &fЧтобы забрать предмет нажмите &#5AD9FBлкм'
+    - ''
+    - ' &#00D8FF&l&n▍&#D5DBDC Категория:&#00D8FF {item_categories}'
+    - ' &#00D8FF&l▍&#D5DBDC Удалится через:&#00D8FF {delete_via}'
+    - ''
+    - ' &#00D8FF▶ &#D5DBDCНажмите, чтобы забрать предмет'
   left_click_commands:
+    - '[TAKE_UNSOLD_ITEM]'
+  right_click_commands:
     - '[TAKE_UNSOLD_ITEM]'
 
 items:
   back:
-    material: NETHER_STAR
+    material: ARROW
     slot: 45
-    display_name: "<gradient:#00E8FC:#9AF6FC>◀ Вернуться в главное меню"
-    lore: []
+    display_name: "&#FF2222◀ &#D5DBDCНазад"
+    lore: [ ]
     click_commands:
       - '[BACK_OR_CLOSE]'
+
   previous_page:
-    material: ARROW
+    material: GRAY_DYE
     slot: 48
-    display_name: "<gradient:#00E8FC:#9AF6FC>◀ Предыдущая страница"
-    lore: []
+    display_name: "&#00D8FF◀ Предыдущая страница"
+    lore: [ ]
     click_commands:
       - '[PREVIOUS_PAGE]'
+
   next_page:
-    material: ARROW
+    material: LIME_DYE
     slot: 50
-    display_name: "<gradient:#00E8FC:#9AF6FC>Следующая страница ▶"
-    lore: []
+    display_name: "&6Следующая страница ▶"
+    lore: [ ]
     click_commands:
       - '[NEXT_PAGE]'
+
+  help:
+    material: BOOK
+    slot: 53
+    display_name: "&#00D8FF Помощь по аукциону"
+    lore:
+      - ''
+      - ' &f&m                                          &f '
+      - ''
+      - ' &#9CF9FF       Как забрать предмет?'
+      - ''
+      - ' &#D5DBDC Чтобы забрать предмет,'
+      - ' &#D5DBDC нажмите по иконке товара.'
+      - ''
+      - ' &f&m                                          &f '
+      - ''

@@ -1,6 +1,7 @@
 package org.by1337.bmenu.menu;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -13,9 +14,15 @@ import org.by1337.bauction.action.BuyItemCountProcess;
 import org.by1337.bauction.action.BuyItemProcess;
 import org.by1337.bauction.action.TakeItemProcess;
 import org.by1337.bauction.action.TakeUnsoldItemProcess;
+import org.by1337.bauction.db.kernel.BidItem;
+import org.by1337.bauction.db.kernel.PlayerPrefs;
 import org.by1337.bauction.db.kernel.SellItem;
-import org.by1337.bauction.menu.SelectCountMenu;
+import org.by1337.bauction.db.kernel.User;
+import org.by1337.bauction.lang.Lang;
+import org.by1337.bauction.menu.*;
+import org.by1337.bauction.util.common.ItemHoverUtil;
 import org.by1337.bauction.util.id.CUniqueName;
+import org.by1337.bauction.util.player.PlayerUtil;
 import org.by1337.blib.command.Command;
 import org.by1337.blib.command.CommandException;
 import org.by1337.blib.command.argument.ArgumentEnumValue;
@@ -48,6 +55,7 @@ public abstract class Menu extends AsyncClickListener {
     protected final MenuLoader menuLoader;
     @Nullable
     protected MenuItem lastClickedItem;
+    protected int lastClickedSlot = -1;
     protected final Map<Integer, MenuItem> matrix = new HashMap<>();
 
     public Menu(MenuSetting setting, Player player, @Nullable Menu previousMenu, MenuLoader menuLoader) {
@@ -78,6 +86,7 @@ public abstract class Menu extends AsyncClickListener {
                 runCommands(list);
             } else {
                 if (!openCommands.isEmpty()) runCommands(openCommands);
+                ActiveMenuTracker.register(Menu.this);
                 viewer.openInventory(inventory);
                 generate0();
             }
@@ -98,7 +107,11 @@ public abstract class Menu extends AsyncClickListener {
     }
 
     public void refresh() {
-        generate0();
+        if (Bukkit.isPrimaryThread()) {
+            generate0();
+        } else {
+            syncUtil(this::generate0);
+        }
     }
 
     protected void setItems(List<MenuItem> list) {
@@ -108,7 +121,6 @@ public abstract class Menu extends AsyncClickListener {
                 inventory.setItem(slot, item);
                 matrix.put(slot, menuItem);
             }
-
         }
     }
 
@@ -139,20 +151,43 @@ public abstract class Menu extends AsyncClickListener {
         }
         if (!inventory.equals(e.getClickedInventory())) return;
 
-        MenuItem menuItem = matrix.get(e.getSlot());
+        int slot = e.getSlot();
+        MenuItem menuItem = matrix.get(slot);
         lastClickedItem = menuItem;
+        lastClickedSlot = slot;
         if (menuItem == null) {
             inventory.clear();
             generate0();
             return;
         }
+        // Ignore clicks on temporary "no money" / "already bought" barrier items placed over listings
+        if (e.getCurrentItem().getType() == Material.BARRIER
+                && (menuItem.getData() instanceof SellItem || menuItem.getData() instanceof BidItem)) {
+            return;
+        }
         runCommands(menuItem.getCommands(e, viewer));
     }
-
 
     public void onClose(InventoryCloseEvent e) {
     }
 
+    @Override
+    public void close() {
+        ActiveMenuTracker.unregister(this);
+        super.close();
+    }
+
+    public Map<Integer, MenuItem> getMatrixView() {
+        return Collections.unmodifiableMap(matrix);
+    }
+
+    public int getLastClickedSlot() {
+        return lastClickedSlot;
+    }
+
+    public MenuLoader getMenuLoader() {
+        return menuLoader;
+    }
 
     @Nullable
     protected MenuItem findItemInSlot(int slot) {
@@ -180,10 +215,11 @@ public abstract class Menu extends AsyncClickListener {
 
     public void reopen() {
         if (getPlayer() == null || !getPlayer().isOnline()) {
-            throw new IllegalArgumentException();
+            return;
         }
         syncUtil(() -> {
             reRegister();
+            ActiveMenuTracker.register(Menu.this);
             if (!viewer.getOpenInventory().getTopInventory().equals(inventory))
                 viewer.openInventory(getInventory());
             generate0();
@@ -257,7 +293,7 @@ public abstract class Menu extends AsyncClickListener {
                             float volume = (float) args.getOrDefault("volume", 1F);
                             float pitch = (float) args.getOrDefault("pitch", 1F);
                             Sound sound = (Sound) args.getOrThrow("sound");
-                            BMenuApi.getMessage().sendSound(Objects.requireNonNull(v.viewer, "player is null!"), sound, volume, pitch);
+                            ActiveMenuTracker.playSoundIfEnabled(Objects.requireNonNull(v.viewer, "player is null!"), sound, volume, pitch);
                         }
                 )
         );
@@ -306,6 +342,13 @@ public abstract class Menu extends AsyncClickListener {
         commands.addSubCommand(new Command<Menu>("[REFRESH]")
                 .executor((v, args) -> v.refresh())
         );
+        commands.addSubCommand(new Command<Menu>("[REFRESH_AUCTION]")
+                .executor((v, args) -> {
+                    Main.getMessage().sendMsg(v.viewer, Lang.getMessageOrDefault("auction_updated", "&#00D4FB▶ &fАукцион обновлен."));
+                    ActiveMenuTracker.playSoundIfEnabled(v.viewer, Sound.ENTITY_ENDER_EYE_LAUNCH);
+                    v.refresh();
+                })
+        );
         commands.addSubCommand(new Command<Menu>("[MESSAGE]")
                 .argument(new ArgumentStrings<>("msg"))
                 .executor((v, args) -> {
@@ -328,6 +371,211 @@ public abstract class Menu extends AsyncClickListener {
                             runIn((String) args.get("commands"), m);
                         }
                 )
+        );
+        commands.addSubCommand(new Command<Menu>("[OPEN_CONFIRM_OR_BARRIER]")
+                .executor((v, args) -> {
+                    if (v.lastClickedItem == null || !(v.lastClickedItem.getData() instanceof SellItem sellItem)) {
+                        return;
+                    }
+                    if (!Main.getStorage().hasSellItem(sellItem.getUniqueName())) {
+                        Main.getMessage().sendMsg(v.viewer, Lang.getMessage("item_already_sold_or_removed"));
+                        if (v.lastClickedSlot >= 0 && v.inventory != null) {
+                            AsyncClickListener.syncUtil(() -> v.inventory.setItem(v.lastClickedSlot, ActiveMenuTracker.createBoughtBarrier()));
+                        }
+                        return;
+                    }
+                    if (Main.getEcon().getBalance(v.viewer) < sellItem.getPrice()) {
+                        Main.getMessage().sendMsg(v.viewer, Lang.getMessage("insufficient_balance"));
+                        ActiveMenuTracker.playSoundIfEnabled(v.viewer, Sound.ENTITY_VINDICATOR_AMBIENT);
+                        if (v.lastClickedSlot >= 0) {
+                            ActiveMenuTracker.showTemporaryNoMoneyBarrier(v, v.lastClickedSlot);
+                        }
+                        return;
+                    }
+                    var settings = v.menuLoader.getMenu("confirmBuyItem");
+                    if (settings != null) {
+                        settings.create(v.viewer, v).open();
+                    }
+                })
+        );
+        commands.addSubCommand(new Command<Menu>("[OPEN_COUNT_OR_BARRIER]")
+                .executor((v, args) -> {
+                    if (v.lastClickedItem == null || !(v.lastClickedItem.getData() instanceof SellItem sellItem)) {
+                        return;
+                    }
+                    if (!Main.getStorage().hasSellItem(sellItem.getUniqueName())) {
+                        Main.getMessage().sendMsg(v.viewer, Lang.getMessage("item_already_sold_or_removed"));
+                        if (v.lastClickedSlot >= 0 && v.inventory != null) {
+                            AsyncClickListener.syncUtil(() -> v.inventory.setItem(v.lastClickedSlot, ActiveMenuTracker.createBoughtBarrier()));
+                        }
+                        return;
+                    }
+                    if (Main.getEcon().getBalance(v.viewer) < sellItem.getPriceForOne()) {
+                        Main.getMessage().sendMsg(v.viewer, Lang.getMessage("insufficient_balance"));
+                        ActiveMenuTracker.playSoundIfEnabled(v.viewer, Sound.ENTITY_VINDICATOR_AMBIENT);
+                        if (v.lastClickedSlot >= 0) {
+                            ActiveMenuTracker.showTemporaryNoMoneyBarrier(v, v.lastClickedSlot);
+                        }
+                        return;
+                    }
+                    var settings = v.menuLoader.getMenu("buyCount");
+                    if (settings != null) {
+                        settings.create(v.viewer, v).open();
+                    }
+                })
+        );
+        commands.addSubCommand(new Command<Menu>("[OPEN_REMOVE_OR_TAKE]")
+                .executor((v, args) -> {
+                    if (v.lastClickedItem == null || !(v.lastClickedItem.getData() instanceof SellItem sellItem)) {
+                        return;
+                    }
+                    if (!Main.getStorage().hasSellItem(sellItem.getUniqueName())) {
+                        Main.getMessage().sendMsg(v.viewer, Lang.getMessage("item_already_sold_or_removed"));
+                        v.refresh();
+                        return;
+                    }
+                    var removeSetting = v.menuLoader.getMenu(Main.getCfg().getRemoveItemMenu());
+                    if (removeSetting != null) {
+                        removeSetting.create(v.viewer, v).open();
+                    } else {
+                        new TakeItemProcess(v).run();
+                    }
+                })
+        );
+        commands.addSubCommand(new Command<Menu>("[OPEN_ITEM_BIDS]")
+                .executor((v, args) -> {
+                    if (v.lastClickedItem == null || !(v.lastClickedItem.getData() instanceof BidItem bidItem)) {
+                        return;
+                    }
+                    BidItem live = Main.getStorage().getBidItem(bidItem.getUniqueName());
+                    if (live == null) {
+                        Main.getMessage().sendMsg(v.viewer, Lang.getMessage("item_already_sold_or_removed"));
+                        if (v.lastClickedSlot >= 0 && v.inventory != null) {
+                            AsyncClickListener.syncUtil(() -> v.inventory.setItem(v.lastClickedSlot, ActiveMenuTracker.createBoughtBarrier()));
+                        }
+                        return;
+                    }
+                    if (live.getSellerUuid().equals(v.viewer.getUniqueId())) {
+                        int bidsCount = Main.getStorage().getBidsCountForItem(live.getUniqueName());
+                        if (bidsCount == 0) {
+                            var removeSetting = v.menuLoader.getMenu(Main.getCfg().getRemoveBidItemMenu());
+                            if (removeSetting != null) {
+                                removeSetting.create(v.viewer, v).open();
+                                return;
+                            }
+                        } else {
+                            Main.getMessage().sendMsg(v.viewer, Lang.getMessageOrDefault(
+                                    "cannot_remove_due_to_bids",
+                                    "&#FF2222▶ &fДанный предмет больше нельзя снять с продажи."
+                            ));
+                        }
+                    }
+                    ItemBidsMenu.openFor(v.viewer, live, v, v.menuLoader);
+                })
+        );
+        commands.addSubCommand(new Command<Menu>("[TAKE_BID_ITEM]")
+                .argument(new ArgumentString<>("id"))
+                .executor((v, args) -> {
+                    BidItem bidItem = null;
+                    if (args.containsKey("id")) {
+                        bidItem = Main.getStorage().getBidItem(new CUniqueName((String) args.get("id")));
+                    } else if (v.lastClickedItem != null && v.lastClickedItem.getData() instanceof BidItem b) {
+                        bidItem = b;
+                    } else if (v.previousMenu != null && v.previousMenu.getLastClickedItem() != null
+                            && v.previousMenu.getLastClickedItem().getData() instanceof BidItem b) {
+                        bidItem = b;
+                    }
+                    if (bidItem == null) {
+                        Main.getMessage().sendMsg(v.viewer, Lang.getMessage("item_already_sold_or_removed"));
+                        return;
+                    }
+                    User user = Main.getStorage().getUserOrCreate(v.viewer);
+                    String err = Main.getStorage().validateAndRemoveBidItem(user, bidItem.getUniqueName());
+                    if (err != null) {
+                        Main.getMessage().sendMsg(v.viewer, err);
+                    } else {
+                        ItemStack st = bidItem.getItemStack();
+                        st.setAmount(bidItem.getAmount());
+                        String msg = Lang.getMessageOrDefault(
+                                "hover_take_item",
+                                "&#00D4FB▶ &#9AF5FB%item%&f &#9AF5FBx{amount} &fбыл снят с продажи."
+                        ).replace("{amount}", String.valueOf(bidItem.getAmount()));
+                        ItemHoverUtil.sendHoverItemMessage(v.viewer, msg, st);
+                        PlayerUtil.giveItems(v.viewer, st);
+                    }
+                })
+        );
+        commands.addSubCommand(new Command<Menu>("[SWITCH_TO_BIDS]")
+                .executor((v, args) -> {
+                    if (!Main.getCfg().isEnableBids()) {
+                        return;
+                    }
+                    var bidsSetting = v.menuLoader.getMenu(Main.getCfg().getBidsMenu());
+                    if (bidsSetting == null) {
+                        Main.getMessage().error("Bids menu '%s' not found!", Main.getCfg().getBidsMenu());
+                        return;
+                    }
+                    PlayerPrefs prefs = Main.getStorage().getOrCreatePlayerPrefs(v.viewer.getUniqueId());
+                    prefs.setMode(PlayerPrefs.MODE_BIDS);
+                    Main.getStorage().savePlayerPrefs(prefs);
+
+                    var created = bidsSetting.create(v.viewer, null);
+                    if (created instanceof BidsMenu bidsMenu && v instanceof HomeMenu homeMenu) {
+                        bidsMenu.copyContextFrom(homeMenu);
+                    }
+                    Main.getMessage().sendMsg(v.viewer, Lang.getMessageOrDefault(
+                            "switched_to_bids",
+                            "&#00D4FB▶ &fРежим торговли был обновлен на: &#E7E7E7Ставки&f."
+                    ));
+                    created.open();
+                })
+        );
+        commands.addSubCommand(new Command<Menu>("[SWITCH_TO_MARKET]")
+                .executor((v, args) -> {
+                    var marketSetting = v.menuLoader.getMenu(Main.getCfg().getHomeMenu());
+                    if (marketSetting == null) {
+                        Main.getMessage().error("Home menu '%s' not found!", Main.getCfg().getHomeMenu());
+                        return;
+                    }
+                    PlayerPrefs prefs = Main.getStorage().getOrCreatePlayerPrefs(v.viewer.getUniqueId());
+                    prefs.setMode(PlayerPrefs.MODE_MARKET);
+                    Main.getStorage().savePlayerPrefs(prefs);
+
+                    var created = marketSetting.create(v.viewer, null);
+                    if (created instanceof HomeMenu homeMenu && v instanceof BidsMenu bidsMenu) {
+                        homeMenu.copyContextFrom(bidsMenu);
+                    }
+                    Main.getMessage().sendMsg(v.viewer, Lang.getMessageOrDefault(
+                            "switched_to_market",
+                            "&#00D4FB▶ &fРежим торговли был обновлен на: &#E7E7E7Торги&f."
+                    ));
+                    created.open();
+                })
+        );
+        commands.addSubCommand(new Command<Menu>("[ADMIN_DELETE_PROMPT]")
+                .executor((v, args) -> {
+                    if (!v.viewer.hasPermission("bauc.admin") || v.lastClickedItem == null) {
+                        return;
+                    }
+                    Object data = v.lastClickedItem.getData();
+                    String deleteCmd;
+                    if (data instanceof SellItem sellItem) {
+                        deleteCmd = "/ah admin deleteItem " + sellItem.getUniqueName().getKey();
+                    } else if (data instanceof BidItem bidItem) {
+                        deleteCmd = "/ah admin deleteBid " + bidItem.getUniqueName().getKey();
+                    } else {
+                        return;
+                    }
+                    AsyncClickListener.syncUtil(() -> {
+                        v.viewer.closeInventory();
+                        v.viewer.sendMessage("");
+                        Main.getMessage().sendMsg(v.viewer, "&fВы нажали 'F' - означает удаление предмета.");
+                        Main.getMessage().sendMsg(v.viewer, "&fДля подтверждения удаления предмета напишите команду:");
+                        Main.getMessage().sendMsg(v.viewer, "&#00D4FB" + deleteCmd);
+                        v.viewer.sendMessage("");
+                        v.viewer.updateInventory();
+                    });
+                })
         );
         commands.addSubCommand(new Command<Menu>("[BUY_ITEM_FULL]")
                 .argument(new ArgumentString<>("id"))
@@ -398,10 +646,11 @@ public abstract class Menu extends AsyncClickListener {
                             } else if (v.lastClickedItem != null && v.lastClickedItem.getData() instanceof SellItem s) {
                                 sellItem = s;
                             } else {
-                                Main.getMessage().error("[REMOVE_SELL_ITEM] The command does not specify an id which means that I will expect the item clicked by the player to be a SellItem! Last click %s", v.lastClickedItem);
+                                Main.getMessage().error("[REMOVE_SELL_ITEM] Expected SellItem! Last click %s", v.lastClickedItem);
                                 return;
                             }
                             Main.getStorage().removeSellItem(sellItem.getUniqueName());
+                            ActiveMenuTracker.broadcastSellItemRemoved(sellItem.getUniqueName());
                             v.refresh();
                         }
                 )
@@ -418,7 +667,7 @@ public abstract class Menu extends AsyncClickListener {
                                 BuyItemCountProcess buyItemCount = new BuyItemCountProcess(selectCountMenu, sellItem, count);
                                 buyItemCount.run();
                             } else {
-                                Main.getMessage().error("The [BUY_COUNT] command can only be called from selectCount selectCount! It is allowed to open other menus on top of selectCount");
+                                Main.getMessage().error("The [BUY_COUNT] command can only be called from selectCount!");
                             }
                         }
                 )

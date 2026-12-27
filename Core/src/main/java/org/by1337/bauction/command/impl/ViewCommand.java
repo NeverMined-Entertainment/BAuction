@@ -51,11 +51,17 @@ public class ViewCommand extends Command<CommandSender> {
         } else if (ArgumentOfflinePlayerUUID.isUUID(String.valueOf(uuid0))) {
             uuid = UUID.fromString(String.valueOf(uuid0));
         } else {
-            Player pl = Bukkit.getPlayerExact(String.valueOf(uuid0));
+            String rawName = String.valueOf(uuid0);
+            Player pl = Bukkit.getPlayerExact(rawName);
             if (pl != null) {
                 uuid = pl.getUniqueId();
             } else {
-                uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + uuid0).getBytes(Charsets.UTF_8));
+                User byName = Main.getStorage().getUserByName(rawName);
+                if (byName != null) {
+                    uuid = byName.getUuid();
+                } else {
+                    uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + rawName).getBytes(Charsets.UTF_8));
+                }
             }
         }
 

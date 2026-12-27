@@ -9,6 +9,7 @@ import org.by1337.bauction.api.auc.ItemHolder;
 import org.by1337.bauction.api.serialize.SerializableToByteArray;
 import org.by1337.bauction.db.kernel.util.InsertBuilder;
 
+import org.by1337.bauction.hook.lootpool.LootPoolCategoryBridge;
 import org.by1337.bauction.util.auction.Category;
 import org.by1337.blib.BLib;
 import org.by1337.bauction.Main;
@@ -271,6 +272,11 @@ public class SellItem extends Placeholder implements SerializableToByteArray, It
         registerPlaceholder("{seller_is_online_format}", () ->
                 (Bukkit.getPlayer(sellerUuid) != null) ?
                         Lang.getMessage("online-seller") : Lang.getMessage("offline-seller")
+        );
+        registerPlaceholder("{price_currency}", () -> NumberUtil.formatPrice(price));
+        registerPlaceholder("{price_for_one_currency}", () -> NumberUtil.formatPrice(priceForOne));
+        registerPlaceholder("{item_categories}", () ->
+                String.join("&f, &#00D8FF", LootPoolCategoryBridge.getItemCategoryDisplayNames(getItemStack(), tags))
         );
     }
 @Deprecated(forRemoval = true)

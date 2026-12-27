@@ -1,46 +1,90 @@
+usage-message:
+  - " &#00D4FBПомощь по системе аукциона:"
+  - ""
+  - " &#00D4FB&n▍&#00D4FB /ah &f— открыть меню аукциона"
+  - " &#00D4FB&n▍&#00D4FB /ah sell <цена> &f— выставить товар на Рынок"
+  - " &#00D4FB&n▍&#00D4FB /ah sell <цена> full &f— выставить товар (весь лот)"
+  - " &#00D4FB&n▍&#00D4FB /ah sell <цена> <шаг> [время] &f— выставить товар (Ставки)"
+  - " &#00D4FB&n▍&#00D4FB /ah sell auto &f— продать товар (рыночная цена, Premium)"
+  - " &#00D4FB&n▍&#00D4FB /ah search [название] &f— найти предметы на аукционе"
+  - " &#00D4FB&n▍&#00D4FB /ah player <никнейм> &f— все товары игрока"
+  - " &#00D4FB&n▍&#00D4FB /ah hist &f— история продаж"
+  - " &#00D4FB▍&#00D4FB /ah sound &f— переключить слышимость звуков аукциона"
+  - ""
+
 messages:
   successful_loading: "Успешно загружено %s предметов за %s мс."
-  plugin_reload: "&#0dfb00» &fПлагин успешно перезагружен за %s мс."
+  plugin_reload: "&#00D4FB▶ &fПлагин успешно перезагружен за %s мс."
   must_be_player: "Вы должны быть игроком!"
-  item_in_hand_required: "&#fb093c» &fУ Вас в руке должен быть предмет"
+  item_in_hand_required: "&#FB2222▶ &fДля продажи товара &#FB2222возьмите предмет &fв главную руку."
   price_tag: "[цена]"
   quantity_tag: "[количество]"
   sale_time_tag: "[время продажи]"
-  successful_listing: "&#0dfb00» &fВы успешно выставили %s предметов на продажу за %s миллисекунд!"
-  cannot_trade_air: "&#fb093c» &fВы не можете торговать воздухом!"
-  tags_required: "&#fb093c» &fУкажите теги!"
-  start_entering_item_name: "начните вводить название предмета"
-  auction_item_limit_reached: "&#fb093c» &fВы достигли лимита по количеству предметов на аукционе!"
-  error_occurred: "&#fb093c» &fПроизошла ошибка!"
-  not_item_owner: "&#fb093c» &fВы не владелец предмета!"
-  item_already_sold_or_removed: "&#fb093c» &fПредмет уже продан или снят с продажи!"
-  item_not_found: "&#fb093c» &fКажется такого предмета больше нет!"
-  item_owner: "&#fb093c» &fВы владелец предмета!"
-  quantity_limit_exceeded: "&#fb093c» &fКто-то выкупил часть товара и вы больше не можете купить этот предмет в таком количестве!"
-  insufficient_balance: "&#fb093c» &fУ Вас не хватает баланса для покупки предмета!"
-  something_went_wrong: "&#fb093c» &fЧто-то пошло не так!"
-  price_not_specified: "&#fb093c» &fВы должны указать цену!"
-  insufficient_balance_for_purchase: "&#fb093c» &fУ Вас не хватает баланса для покупки хотя бы одного предмета!"
-  item_no_longer_exists: "&#fb093c» &fКажется этого предмета больше не существует"
+  successful_listing: "&#00D4FB▶ &fВы успешно выставили %s предметов на продажу за %s миллисекунд!"
+  cannot_trade_air: "&#FB2222▶ &fДля продажи товара &#FB2222возьмите предмет &fв главную руку."
+  tags_required: "&#FB2222▶ &fПо вашему запросу не найдено ни одного фильтра."
+  air_search: "&#FB2222▶ &fПо вашему запросу не найдено ни одного фильтра."
+  start_entering_item_name: ""
+  auction_item_limit_reached: "&#FB2222▶ &fВы не можете больше выставлять товары на аукцион."
+  error_occurred: "&#FB2222▶ &fПроизошла &#FB2222ошибка &fпри выполнении действия."
+  not_item_owner: "&#FB2222▶ &fВы не владелец предмета!"
+  item_already_sold_or_removed: "&#FF2222▶ &fНевозможно забрать предмет, так как его уже купили."
+  item_not_found: "&#FF2222▶ &fНевозможно забрать предмет, так как его уже купили."
+  item_owner: "&#FB2222▶ &fВы владелец предмета!"
+  quantity_limit_exceeded: "&#FF2222▶ &fНевозможно забрать предмет, так как его уже купили."
+  insufficient_balance: "&#FB2222▶ &fУ вас &#FB2222недостаточно средств &fдля совершения покупки."
+  something_went_wrong: "&#FB2222▶ &fПроизошла &#FB2222ошибка &fпри выполнении действия."
+  price_not_specified: "&#FB2222▶ &fВы должны указать цену!"
+  insufficient_balance_for_purchase: "&#FB2222▶ &fУ вас &#FB2222недостаточно средств &fдля совершения покупки."
+  item_no_longer_exists: "&#FF2222▶ &fНевозможно забрать предмет, так как его уже купили."
   has_no_external_time: 'нет'
-  player-not-found: '&#fb093c» &fИгрок не найден!'
-  player-not-selected: '&#fb093c» &fВы должны указать игрока!'
-  auc-clear-confirm: '&#fb093c» &fВы уверены что хотите очистить аукцион?'
-  auc-cleared: '&#0dfb00» &fАукцион очищен!'
-  count-req: '&#fb093c» &fУкажите число для продажи определённого количества предметов!'
+  player-not-found: '&#FB2222▶ &fИгрок не найден!'
+  player-not-selected: '&#FB2222▶ &fВы должны указать игрока!'
+  auc-clear-confirm: '&#FB2222▶ &fВы уверены что хотите очистить аукцион?'
+  auc-cleared: '&#00D4FB▶ &fАукцион очищен!'
+  count-req: '&#FB2222▶ &fУкажите число для продажи определённого количества предметов!'
   sale-by-the-piece-format-off: 'отключена'
   sale-by-the-piece-format-on: 'включена'
-  item-in-black-list: '&#fb093c» &fВы не можете выставить "{item_name}&f" на продажу!'
-  update-msg-raw: '["",{"text":"[Bauction]","color":"green"},{"text":" Вышла новая версия плагина!"},{"text":"
-  Текущая ''"},{"text":"%s","color":"red"},{"text":"'', новая ''"},{"text":"%s","color":"green"},{"text":"''","color":"#6AAB73"},{"text":"\n"},{"text":"[Bauction]","color":"green"},{"text":"
-  Ссылка на скачивание "},{"text":"%s","italic":true,"color":"aqua","clickEvent":{"action":"open_url","value":"%s"},"hoverEvent":{"action":"show_text","contents":"%s"}}]'
-  item-size-limit: '&#fb093c» &fВы не можете выставить этот предмет на продажу!'
+  item-in-black-list: '&#FB2222▶ &fВы не можете выставить "{item_name}&f" на продажу!'
+  update-msg-raw: '["",{"text":"[BAuction]","color":"green"},{"text":" Вышла новая версия плагина!"}]'
+  item-size-limit: '&#FB2222▶ &fВы не можете выставить этот предмет на продажу!'
   online-seller: '&aонлайн'
   offline-seller: '&cоффлайн'
-  search-type: '-полное_совпадение'
+  search-type: ''
+
+  # HolyWorld / LiteAuction messages
+  not_empty_shulker: "&#00D5FB▶ &#D2D7D8Нельзя продавать шалкер или рюкзак с предметами."
+  price_out_of_bounds: "&#FB2222▶ &fЦена должна быть от &#FB2222{min} &fдо &#FB2222{max}&f."
+  bids_step_limit: "&#FB2222▶ &fЦена шага не должна превышать 10% от начальной суммы"
+  bids_time_limit: "&#FB2222▶ &fВремя продажи предмета должно находиться в пределах &#FB22225мин...1д.&f."
+  cannot_remove_due_to_bids: "&#FF2222▶ &fДанный предмет больше нельзя снять с продажи."
+  auto_sell_disabled: "&#FB2222▶ &fАвтовыставление отключено."
+  auto_sell_no_permission: "&#FB2222▶ &fКоманда &#00D4FB/ah sell auto &fдоступна только с подпиской &#FEA900Premium&f!"
+  auto_sell_confirm: "&#00D4FB▶ &fВведите &#00D4FB/ah sell auto confirm&f, чтобы подтвердить продажу %item% &#9AF5FBx{amount}&f. Полная цена: &#FBA800{full_price}&f, за 1 шт.: &#FBA800{unit_price}"
+  hover_sell_market: "&#00D4FB▶ &fВы успешно выставили на продажу &#9AF5FB%item%&f &#9AF5FBx{amount}"
+  hover_sell_bids: "&#00D4FB▶ &fВы успешно выставили на ставки &#9AF5FB%item%&f &#9AF5FBx{amount}"
+  hover_buy_item: "&#FEA900▶ &fВы купили &#FEA900%item%&f &#FEA900x{amount} &fу &#FEA900{seller} &fза &#FEA900{price}"
+  hover_sold_item: "&#00D4FB▶ &#00D5FB{buyer} &fкупил у вас &#9AF5FB%item%&f &#9AF5FBx{amount} &fза &#FEA900{price}"
+  hover_take_item: "&#00D4FB▶ &#9AF5FB%item%&f &#9AF5FBx{amount} &fбыл снят с продажи."
+  hover_take_unsold: "&#00D4FB▶ &fВы забрали &#9AF5FB%item%&f &#9AF5FBx{amount}&f."
+  join_unsold_item: "&#00D4FB▶ &#9AF5FB%item%&f &#9AF5FBx{amount} &fоказался слишком дорогой или никому не нужен. Заберите предмет с Аукциона!"
+  join_history_header: "&#00D5FC▶ &#FCFCFCПока вас не было, у вас купили предметы:"
+  history_entry: "&7[{datetime}] &#00CDF2{buyer} &#FCFCFCкупил у вас &#9AF6FC%item% x{amount} &#FCFCFCза &#FCC700{price}"
+  history_empty: "&#00D4FB▶ &fИстория ваших продаж пока пуста."
+  sound_on: "&#00D5FB▶ &fЗвуки &#05F700включены&f."
+  sound_off: "&#00D5FB▶ &fЗвуки &#FB2222выключены&f."
+  auction_updated: "&#00D4FB▶ &fАукцион обновлен."
+  switched_to_bids: "&#00D4FB▶ &fРежим торговли был обновлен на: &#E7E7E7Ставки&f."
+  switched_to_market: "&#00D4FB▶ &fРежим торговли был обновлен на: &#E7E7E7Торги&f."
+  item_bids_title: "&0Просмотр лота"
+  bid_placed: "&#00D4FB▶ &fВы поставили ставку."
+  bid_outbid: "&#00D4FB▶ &fВаша ставка на предмет &6%item%&6 x{amount} &fу &6{seller} &fбыла перебита игроком &6{bidder}!"
+  bid_won: "&#00D4FB▶ &fВы выкупили лот игрока &6{seller} &fза &#FEC800{price}&f. Заберите его из меню просроченных предметов."
+  bid_sold: "&#00D4FB▶ &fВаш лот был продан игроку &#00D4FB{buyer} &fза &#FEC800{price}"
+
 time-format:
   ago: 'назад'
-  in: 'через'
+  in: ''
   just-now: 'Только что'
   formats:
     years: '%years% %months%'
@@ -58,18 +102,18 @@ time-format:
     form-2: 'месяца'
     form-5: 'месяцев'
   days:
-    form-1: 'день'
-    form-2: 'дня'
-    form-5: 'дней'
+    form-1: 'д.'
+    form-2: 'д.'
+    form-5: 'д.'
   hours:
-    form-1: 'час'
-    form-2: 'часа'
-    form-5: 'часов'
+    form-1: 'ч.'
+    form-2: 'ч.'
+    form-5: 'ч.'
   minutes:
-    form-1: 'минуту'
-    form-2: 'минуты'
-    form-5: 'минут'
+    form-1: 'мин.'
+    form-2: 'мин.'
+    form-5: 'мин.'
   seconds:
-    form-1: 'секунду'
-    form-2: 'секунды'
-    form-5: 'секунд'
+    form-1: 'сек.'
+    form-2: 'сек.'
+    form-5: 'сек.'

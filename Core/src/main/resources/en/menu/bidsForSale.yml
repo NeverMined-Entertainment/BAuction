@@ -1,0 +1,66 @@
+menu_title: "&0Товары на ставках ({current_page}/{max_page})"
+size: 54
+type: CHEST
+provider: bidsForSale
+id: bidsForSale
+
+items-slots:
+  - 0-44
+
+item:
+  lore:
+    - ''
+    - ' &#00D8FF&l&n▍&#D5DBDC Категория:&#00D8FF {item_categories}'
+    - ' &#00D8FF&l&n▍&#D5DBDC Истекает через:&#00D8FF {expires}'
+    - ' &#00D8FF&l▍&#D5DBDC Текущая цена:&#00D8FF {current_price_format}'
+    - ''
+    - ' &#00D8FF● &#D5DBDCДанный товар можно'
+    - ' &0.&#D5DBDC  купить &#00D8FFтолько полностью&#D5DBDC.'
+    - ''
+    - ' &#00D8FF▶ &#D5DBDCНажмите, чтобы снять с продажи'
+  left_click_commands:
+    - '[OPEN_ITEM_BIDS]'
+  right_click_commands:
+    - '[OPEN_ITEM_BIDS]'
+
+items:
+  back:
+    material: ARROW
+    slot: 45
+    display_name: "&#FF2222◀ &#D5DBDCНазад"
+    lore: [ ]
+    click_commands:
+      - '[BACK_OR_CLOSE]'
+
+  previous_page:
+    material: GRAY_DYE
+    slot: 48
+    display_name: "&#00D8FF◀ Предыдущая страница"
+    lore: [ ]
+    click_commands:
+      - '[PREVIOUS_PAGE]'
+
+  next_page:
+    material: LIME_DYE
+    slot: 50
+    display_name: "&6Следующая страница ▶"
+    lore: [ ]
+    click_commands:
+      - '[NEXT_PAGE]'
+
+  help:
+    material: BOOK
+    slot: 53
+    display_name: "&#00D8FF Помощь по аукциону"
+    lore:
+      - ''
+      - ' &f&m                                          &f '
+      - ''
+      - ' &#9CF9FF       Как снять с продажи?'
+      - ''
+      - ' &#D5DBDC Чтобы снять товар с продажи,'
+      - ' &#D5DBDC нажмите по иконке товара.'
+      - ' &#D5DBDC Снять можно пока нет ставок.'
+      - ''
+      - ' &f&m                                          &f '
+      - ''

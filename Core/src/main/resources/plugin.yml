@@ -2,19 +2,23 @@ name: BAuction
 version: '${project.version}'
 main: org.by1337.bauction.Main
 api-version: '1.16'
-depend: [ BLib, PlaceholderAPI ]
+depend: [ BLib, PlaceholderAPI, ConnectionSource ]
 authors: [ By1337 ]
 
 softdepend:
   - PlayerPoints
   - Vault
   - BVault
+  - LootPool
 
 commands:
   bauc:
     aliases:
       - 'ah'
       - 'auc'
+      - 'auction'
 permissions:
   bauc.*:
+    default: op
+  bauc.sell.auto:
     default: op
